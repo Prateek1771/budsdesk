@@ -250,3 +250,49 @@
 [data-theme^=blob] .tile.focus .fo-cfg { right: 0; top: 0; bottom: auto; }
 @container (max-height: 150px) { [data-theme^=blob] .tile.focus .fo-dots { display: none; } [data-theme^=blob] .tile.focus .fo-ring { height: min(100cqh - 52px, 88cqw); } }
 [data-theme^=blob] .tile.media .m-cfg { right: auto; bottom: auto; left: calc(var(--bx) + var(--bw) / 2 - 16px); top: calc(var(--by) + var(--bh) - 40px); transform: none; }
+
+/* ── parity for the newer parts (mode switch, scenes, focus/play panels, sheets): Cells look, Cells "active" colour ── */
+:root[data-theme^=blob] { --sheet-shadow: none; }
+:root[data-theme=blob] { --focus: #111; }
+:root[data-theme=blobc] { --focus: var(--hi); }
+[data-theme^=blob] .tile, [data-theme^=blob] .panel { --hl: var(--hi); --hl-fg: #fff; }
+[data-theme=blob] .panel { --hi: var(--tf); --low: var(--tf); }
+[data-theme=blob] .tile, [data-theme=blob] .panel { --hl-fg: var(--bg); }
+[data-theme^=blob] .modes { background: var(--frame); box-shadow: none; }
+[data-theme^=blob] .modes button { font: 600 12px var(--sans); letter-spacing: 0; text-transform: none; color: #fff; height: 30px; }
+[data-theme^=blob] .modes button:hover { background: rgba(255,255,255,.14); }
+[data-theme^=blob] .modes button[aria-selected=true] { background: var(--hi); color: #fff; }
+[data-theme=blob] .modes button[aria-selected=true] { background: #fff; color: #111; }
+[data-theme^=blob] .modes[data-auto] button[aria-selected=true]::after { background: rgba(127,127,127,.25); }
+[data-theme^=blob] .panel { font-family: var(--sans); }
+[data-theme^=blob] .panel .lbl, [data-theme^=blob] .tile .lbl { font: 600 11px var(--sans); letter-spacing: 0; text-transform: none; }
+[data-theme^=blob] .panel .b { font: 600 var(--btn-fs) var(--sans); letter-spacing: 0; text-transform: none; }
+[data-theme^=blob] .pv-over b { font-family: var(--sans); text-transform: none; letter-spacing: -.02em; }
+[data-theme^=blob] .sc-btn { font: 600 11px var(--sans); letter-spacing: 0; text-transform: none; border-radius: 999px; }
+[data-theme^=blob] .cl .sc-deck { width: 100%; flex: 1; margin-top: 0; }
+[data-theme^=blob] .deck-empty { align-items: center; justify-content: center; }
+[data-theme^=blob] .sc-row { border-radius: 999px; }
+[data-theme^=blob] .pal-box { border-radius: 28px; font-family: var(--sans); }
+[data-theme^=blob] .pal-it small { font-family: var(--mono); text-transform: none; letter-spacing: 0; }
+[data-theme^=blob] .sheet kbd, [data-theme^=blob] .legend kbd { font-family: var(--mono); }
+/* errors stay readable: the light accents are too pale for text on the Cells grounds */
+[data-theme^=blob] .sc-err, [data-theme^=blob] .sc-log .no { color: var(--fg); font-weight: 700; }
+[data-theme=blobc] .sc-err, [data-theme=blobc] .sc-log .no { color: #b3261e; }
+[data-theme^=blob] .dstat.on { color: inherit; }
+/* round transport buttons stay circles (the pebble rule sets a fixed height) and play / pause keeps its fill */
+[data-theme^=blob] .tile :is(.fo-ctl, .np-ctl) .b { height: auto; aspect-ratio: 1; border-radius: 50%; }
+[data-theme^=blob] .tile .fo-ctl .pp, [data-theme^=blob] .tile .fo-ctl .pp:hover { background: var(--tf); color: var(--bg); }
+/* media placeholder reads like the other cells, not like the Nothing mono caption */
+[data-theme^=blob] .m-empty { background: transparent; color: inherit; }
+[data-theme^=blob] .m-empty b { font: 800 clamp(13px, 7cqw, 18px)/1.1 var(--sans); letter-spacing: -.02em; }
+[data-theme^=blob] .m-empty span { font: 500 11px var(--sans); text-transform: none; letter-spacing: 0; }
+/* edit mode: the controls sit as a compact 2×2 block on the cell's centre so small cells don't clip them */
+[data-theme^=blob] .editing .ed { display: grid; grid-template-columns: auto auto; gap: 4px; place-content: center; width: max-content; height: auto;
+  left: calc(var(--bx) + var(--bw) / 2); top: calc(var(--by) + var(--bh) / 2); transform: translate(-50%, -50%); }
+[data-theme^=blob] .ed .nm { grid-column: 1 / -1; margin-bottom: 2px; font-size: 13px; }
+/* focus extras: floating timer, 3-2-1, break's up banner */
+[data-theme^=blob] .fo-float { border-radius: 32px; font-family: var(--sans); }
+[data-theme^=blob] .fo-float .lbl, [data-theme^=blob] .brk-up .b { font: 600 12px var(--sans); letter-spacing: 0; text-transform: none; }
+[data-theme^=blob] .brk-up { border-radius: 32px; font-family: var(--sans); }
+[data-theme^=blob] .brk-up b { font: 800 30px/1.1 var(--sans); text-transform: none; letter-spacing: -.03em; }
+[data-theme^=blob] .fo-count b { font-weight: 800; letter-spacing: -.05em; }

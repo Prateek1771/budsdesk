@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BudsDesk</title>
 <link rel="icon" href="logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&family=Unbounded:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter+Tight:wght@500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <link href="blob.css" rel="stylesheet">
 <script src="vendor/d3-voronoi.min.js"></script>
 <script src="blob.js"></script>
@@ -46,10 +45,13 @@ html, body { background: var(--page); color: var(--fg); font: 14px/1.35 var(--sa
 body { padding: 18px 18px 40px; user-select: none; transition: background .3s var(--ease);
   background-image: radial-gradient(var(--page-dot) 1px, transparent 1px); background-size: 16px 16px; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--t-accent); outline-offset: 2px; }
+[hidden] { display: none !important; } /* .hbtn / .b use all:unset + display, which would otherwise beat the hidden attribute */
+/* --hl: the "active" colour inside a surface (arcs, progress, lit ticks). On an accent tile it falls back to the ink so it never vanishes. */
+:root { --sheet-shadow: 0 20px 60px -20px rgba(0,0,0,.4); --hl: var(--t-accent); --hl-fg: var(--t-accent-fg); --focus: var(--t-accent); }
+.c-accent { --hl: var(--tf); --hl-fg: var(--bg); --focus: var(--tf); }
 
 /* ── header ── */
-header { display: flex; align-items: center; gap: 10px; max-width: 1280px; margin: 0 auto 16px; }
+header { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; max-width: 1280px; margin: 0 auto 16px; }
 /* logo mark: ink follows the theme text colour, the speaker dot uses the theme accent */
 .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; --logo-dot: var(--t-accent); }
 .brand .mark { width: 38px; height: 38px; flex: none; transition: transform .5s cubic-bezier(.3,1.6,.5,1); }
@@ -69,7 +71,9 @@ header { display: flex; align-items: center; gap: 10px; max-width: 1280px; margi
 .ringing { animation: ringpulse 1s ease-out infinite; }
 @keyframes ringpulse { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t-accent) 70%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
 .segbar span { transition: background .4s var(--ease); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  /* confirmations would otherwise jump straight to their faded-out end frame: show them still instead */
+  .stamp, .dial-echo.hit { animation: none !important; opacity: 1; } }
 
 .notice { max-width: 1280px; margin: 0 auto 12px; padding: 14px 18px; border-radius: 18px; background: var(--t-accent); color: var(--t-accent-fg); font-size: 13px; display: none; }
 .notice b { font: 700 11px var(--mono); letter-spacing: .1em; margin-right: 8px; }
@@ -91,6 +95,10 @@ header { display: flex; align-items: center; gap: 10px; max-width: 1280px; margi
 .tile.s-sharp { border-radius: 8px; }
 .tile.s-round.w1.h1, .tile.s-round:not(.w2):not(.h2) { padding: 14px; align-items: center; justify-content: center; text-align: center; }
 .lbl { font: 10.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; opacity: .6; display: flex; justify-content: space-between; gap: 8px; }
+/* one line, never wraps under a small tile: the title gives way first, the right-hand value keeps its width */
+.tile .lbl > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .lbl > span:last-child:not(:first-child) { flex: none; max-width: 60%; }
+.tile .eq-off .lbl > span, .tile .deck-empty .lbl > span { white-space: normal; } /* hints are sentences, not headers */
 .big { font: 900 44px/1 var(--dot); letter-spacing: -.01em; }
 .big small { font: 400 13px var(--mono); opacity: .55; margin-left: 2px; letter-spacing: 0; }
 .title { font: 500 22px/1.1 var(--sans); letter-spacing: -.01em; }
@@ -110,6 +118,8 @@ header { display: flex; align-items: center; gap: 10px; max-width: 1280px; margi
 .row-b { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .seg .b { padding: 0 6px; }
+/* 1×1 / narrow tiles: a button row scrolls sideways (like the EQ chips) instead of clipping its last buttons */
+@container (max-width: 200px) { .tile .seg { display: flex; overflow-x: auto; scrollbar-width: none; } .tile .seg .b { flex: none; padding: 0 12px; } }
 
 /* quick toggle tiles */
 .quick { cursor: pointer; justify-content: space-between; }
@@ -208,8 +218,10 @@ select option { background: var(--sheet); color: var(--fg); }
 .m-empty b { font: 600 15px var(--sans); }
 .m-empty span { font: 10px var(--mono); opacity: .6; letter-spacing: .06em; text-transform: uppercase; }
 .m-cfg { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #1c1c1e; color: #fff; font-size: 15px; box-shadow: 0 2px 10px rgba(0,0,0,.35);
-  cursor: pointer; opacity: 0; transition: opacity .2s var(--ease); z-index: 3; backdrop-filter: blur(6px); }
+  cursor: pointer; opacity: .45; transition: opacity .2s var(--ease); z-index: 3; backdrop-filter: blur(6px); }
 .tile.media:hover .m-cfg, .m-cfg:focus-visible { opacity: 1; }
+.tile.s-round .m-cfg, .tile.s-round .fo-cfg { right: 15%; bottom: 15%; } /* a circle's corner is outside it */
+.m-stage:has(.m-empty) ~ .m-cfg { display: none; } /* the empty state's own Set up button does the job */
 .m-items { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .m-item { display: flex; align-items: center; gap: 8px; font: 11px var(--mono); }
 .m-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -229,7 +241,7 @@ select option { background: var(--sheet); color: var(--fg); }
 .np.idle .np-t { margin-top: auto; } .np.idle .np-a { margin-bottom: auto; white-space: normal; }
 .np-app { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .np-bar { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--tf) 18%, transparent); margin-top: 8px; overflow: hidden; flex: none; }
-.np-bar i { display: block; height: 100%; background: var(--t-accent); transition: width 1s linear; }
+.np-bar i { display: block; height: 100%; background: var(--hl); transition: width 1s linear; }
 .np-tm { display: flex; justify-content: space-between; font: 10px var(--mono); opacity: .55; }
 .np-ctl { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex: none; }
 .np-ctl .b { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
@@ -238,6 +250,7 @@ select option { background: var(--sheet); color: var(--fg); }
 .np-ctl .b:disabled { opacity: .3; pointer-events: none; }
 .np-ctl .pp, .np-ctl .pp:hover { width: 42px; height: 42px; background: var(--tf); color: var(--bg); }
 @container (max-width: 240px) { .np-art { display: none; } .np-ctl { justify-content: center; } } /* 1×1: text + controls */
+@container (max-width: 150px) { .np-ctl .b:not(.pp) { display: none; } } /* small cells: play / pause only */
 @container (min-height: 260px) { /* 2×2: art on top */
   .np { flex-direction: column; align-items: stretch; gap: 10px; } .np-art { width: min(100cqw, 100cqh - 150px); align-self: center; } }
 @container (max-height: 160px) { /* one row high: drop the label + clock */
@@ -246,34 +259,75 @@ select option { background: var(--sheet); color: var(--fg); }
 /* focus timer (#7) */
 .fo { flex: 1; min-height: 0; min-width: 0; width: 100%; display: flex; gap: 16px; align-items: center; }
 .fo-ring { all: unset; cursor: pointer; position: relative; flex: none; height: min(100cqh, 46cqw); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; container-type: size; }
-.fo-ring:focus-visible { box-shadow: 0 0 0 2px var(--t-accent); }
 .fo-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .fo-ring circle { fill: none; stroke-width: 6; }
 .fo-ring .trk { stroke: color-mix(in srgb, var(--tf) 12%, transparent); }
-.fo-ring .arc { stroke: var(--t-accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s var(--ease); }
+.fo-ring .arc { stroke: var(--hl); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s var(--ease); }
 .fo:not(.ph-focus) .fo-ring .arc, .cl-fo:not(.ph-focus) .fo-ring .arc { stroke: color-mix(in srgb, var(--tf) 55%, transparent); }
 .fo-mid { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .fo-time { font: 900 22cqw/1 var(--dot); letter-spacing: -.01em; }
 .fo-ph { font: 500 max(8px, 7.5cqw)/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .75; white-space: nowrap; }
 .fo-side { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
 .fo-dots { display: flex; gap: 6px; flex-wrap: wrap; } .fo-dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--tf) 20%, transparent); transition: background .3s var(--ease); }
-.fo-dots i.on { background: var(--t-accent); }
+.fo-dots i.on { background: var(--hl); }
 .fo-ctl { display: flex; gap: 6px; align-items: center; flex: none; }
 .fo-ctl .b { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
 .fo-ctl .b svg { width: 16px; height: 16px; fill: currentColor; }
 .fo-ctl .pp, .fo-ctl .pp:hover { width: 42px; height: 42px; background: var(--tf); color: var(--bg); }
 .fo-ctl .b:disabled { opacity: .3; pointer-events: none; }
 .fo-cfg { position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--tf); color: var(--bg); font-size: 14px; cursor: pointer;
-  opacity: 0; transition: opacity .2s var(--ease); z-index: 3; }
+  opacity: .45; transition: opacity .2s var(--ease); z-index: 3; }
 .tile.focus:hover .fo-cfg, .fo-cfg:focus-visible { opacity: 1; }
+/* scenes (#8): Deck tile, Shortcuts sheet, Ctrl/⌘+K palette */
+.sc-deck { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); grid-auto-rows: minmax(52px, 1fr); gap: 6px; margin-top: 10px; overflow: auto;
+  scrollbar-color: color-mix(in srgb, currentColor 25%, transparent) transparent; }
+.sc-btn { all: unset; cursor: pointer; box-sizing: border-box; min-width: 0; border-radius: min(var(--btn-r), 16px); padding: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: color-mix(in srgb, var(--tf) 9%, transparent); font: 500 10.5px var(--mono); letter-spacing: .04em; text-transform: uppercase; text-align: center;
+  transition: background .2s var(--ease), color .2s var(--ease), transform .12s var(--ease); }
+.sc-btn:hover { background: color-mix(in srgb, var(--tf) 17%, transparent); } .sc-btn:active { transform: scale(.95); }
+.sc-btn.ran { background: var(--hl); color: var(--hl-fg); }
+.sc-btn .em, .sc-row .em, .pal-it .em { line-height: 1.2; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: clip; flex: none; }
+.sc-btn .em { font-size: 20px; max-width: 100%; }
+.lbl-plain { all: unset; cursor: pointer; }
+.lbl-link { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } .lbl-link:hover { opacity: 1; }
+.sc-btn .nm2 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-empty { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; }
+.sc-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: min(var(--btn-r), 14px); background: color-mix(in srgb, var(--tf) 5%, transparent); margin-bottom: 6px; }
+.sc-row[data-scedit] { cursor: pointer; } .sc-row[data-scedit]:hover { background: color-mix(in srgb, var(--tf) 10%, transparent); }
+.sc-row .em { font-size: 18px; max-width: 28px; } .sc-row .b { height: min(var(--btn-h), 32px); padding: 0 12px; flex: none; } .sc-row .nm2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.sc-row kbd, .kbd { font: 10px var(--mono); letter-spacing: .06em; padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, var(--tf) 10%, transparent); }
+.sc-in, .sc-sel { height: max(32px, calc(var(--btn-h) - 4px)); min-width: 0; border-radius: min(var(--btn-r), 12px); border: 1px solid color-mix(in srgb, var(--tf) 18%, transparent); color: inherit; font: 12px var(--sans); }
+.sc-in { background: transparent; padding: 0 10px; }
+select.sc-sel { max-width: none; padding: 0 30px 0 10px; } /* background (with the chevron) comes from the base select rule */
+.sc-step .b:disabled { opacity: .3; pointer-events: none; }
+.sc-line { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.sc-line > .sc-in { flex: 1; }
+.sc-step { display: grid; grid-template-columns: 74px 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.sc-step .b, .sc-line .b { height: max(30px, calc(var(--btn-h) - 6px)); min-width: 30px; padding: 0 8px; font-size: 10px; flex: none; }
+.sc-step .lbl, .sc-line .lbl { margin: 0; } .sc-step > .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-acts { display: flex; gap: 6px; } .sc-acts .b { flex: 1; } .sc-acts .b.red { flex: 1.4; }
+.sc-step .vals { display: flex; gap: 4px; min-width: 0; } .sc-step .vals > .sc-in, .sc-step .vals > .sc-sel { flex: 1; width: 100%; }
+.sc-step .ops { display: flex; gap: 2px; }
+.sc-err { color: var(--t-accent); font-size: 11px; margin-top: 4px; }
+.sc-log { font: 11px/1.6 var(--mono); margin-top: 8px; } .sc-log .no { color: var(--t-accent); }
+.sc-rec[aria-pressed=true] { background: var(--t-accent) !important; color: var(--t-accent-fg) !important; }
+.sc-tpl { display: flex; flex-wrap: wrap; gap: 6px; }
+.pal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.35); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; }
+.pal[hidden] { display: none; }
+.pal-box { width: min(520px, 100%); background: var(--sheet); color: var(--fg); border-radius: 20px; box-shadow: var(--sheet-shadow); overflow: hidden; --tf: var(--fg); --bg: var(--sheet); }
+.pal-box input { all: unset; box-sizing: border-box; width: 100%; padding: 18px 20px; font: 500 16px var(--sans); border-bottom: 1px solid color-mix(in srgb, var(--fg) 10%, transparent); }
+.pal-list { max-height: 50vh; overflow: auto; padding: 6px; }
+.pal-it { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; cursor: pointer; }
+.pal-it .em { width: 22px; text-align: center; } .pal-it .nm2 { flex: 1; } .pal-it small { font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .5; }
+.pal-it .em { max-width: 22px; } .pal-it .nm2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-it.on, .pal-it:hover { background: color-mix(in srgb, var(--fg) 9%, transparent); }
 @container (max-width: 240px) { .fo-side { display: none; } .fo { justify-content: center; } .fo-ring { height: min(100cqh, 100cqw); } } /* 1×1: just the ring (tap = start/pause) */
 @container (min-height: 260px) { .fo { flex-direction: column; align-items: stretch; gap: 12px; } .fo-ring { height: min(100cqh - 110px, 100cqw); align-self: center; } .fo-ctl { justify-content: center; } .fo-dots { justify-content: center; } }
-.tile canvas.waves { flex: 1; width: 100%; min-height: 0; display: block; margin-top: 8px; --wave-accent: var(--t-accent); }
-.gauge { width: 100%; height: auto; align-self: center; touch-action: none; cursor: grab; outline: none; border-radius: 50%; }
+.tile canvas.waves { flex: 1; width: 100%; min-height: 0; display: block; margin-top: 8px; --wave-accent: var(--hl); }
+.gauge { width: 100%; height: auto; align-self: center; touch-action: none; cursor: grab; border-radius: 50%; }
 .gauge.drag, .cl-vol.drag { cursor: grabbing; }
-.gauge:focus-visible, .cl-vol:focus-visible { box-shadow: 0 0 0 2px var(--t-accent); }
 .gauge .tk { stroke: currentColor; stroke-opacity: .3; transition: stroke .25s var(--ease), stroke-opacity .25s var(--ease); }
-.gauge .tk.on { stroke: var(--t-accent); stroke-opacity: 1; }
+.gauge .tk.on { stroke: var(--hl); stroke-opacity: 1; }
 .gauge .knob { transform-box: view-box; transform-origin: 50% 50%; transition: transform .35s var(--ease); }
 .gauge.drag .knob, .gauge.drag .tk { transition: none; }
 @media (prefers-reduced-motion: reduce) { .gauge .knob, .gauge .tk, .cl-vol .fg { transition: none; } }
@@ -296,32 +350,126 @@ select option { background: var(--sheet); color: var(--fg); }
 /* ── settings sheet ── */
 .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s var(--ease); z-index: 9; }
 .sheet { position: fixed; top: 10px; right: 10px; bottom: 10px; width: min(360px, calc(100vw - 20px)); background: var(--sheet); color: var(--fg); border-radius: 26px; padding: 22px;
-  z-index: 10; overflow: auto; opacity: 0; pointer-events: none; transform: translateX(12px); transition: opacity .25s var(--ease), transform .25s var(--ease); box-shadow: 0 20px 60px -20px rgba(0,0,0,.4); --tf: var(--fg); --bg: var(--sheet); }
-.open .scrim, .mopen .scrim, .fopen .scrim { opacity: 1; pointer-events: auto; } .open #sheet, .mopen #mediaSheet, .fopen #focusSheet { opacity: 1; pointer-events: auto; transform: none; }
+  z-index: 10; overflow: auto; opacity: 0; pointer-events: none; transform: translateX(12px); transition: opacity .25s var(--ease), transform .25s var(--ease); box-shadow: var(--sheet-shadow); --tf: var(--fg); --bg: var(--sheet); }
+.open .scrim, .mopen .scrim, .fopen .scrim, .sopen .scrim, .lopen .scrim, .aopen .scrim { opacity: 1; pointer-events: auto; }
+.open #sheet, .mopen #mediaSheet, .fopen #focusSheet, .sopen #scenesSheet, .lopen #libSheet, .aopen #autoSheet { opacity: 1; pointer-events: auto; transform: none; }
 .sheet h3 { font: 900 20px var(--dot); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .opt { margin-bottom: 18px; }
 .opt .lbl { margin-bottom: 8px; }
 .opt input[type=range] { width: 100%; accent-color: var(--t-accent); }
-.hidden-list { display: flex; flex-wrap: wrap; gap: 6px; }
+/* widget library */
+.lib-cat { margin: 18px 0 8px; } .lib-cat:first-child { margin-top: 0; }
+.lib-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: color-mix(in srgb, var(--tf) 5%, transparent); margin-bottom: 6px; }
+.lib-row .tx { flex: 1; min-width: 0; } .lib-row .nm2 { font-weight: 500; display: flex; gap: 8px; align-items: baseline; }
+.lib-row .nm2 small { font: 10px var(--mono); opacity: .5; letter-spacing: .06em; }
+.lib-row .ds { font-size: 11.5px; opacity: .65; margin-top: 2px; }
+.lib-row .b { height: 30px; padding: 0 12px; font-size: 10px; flex: none; }
+.lib-row.off { opacity: .45; }
+.lib-row.on { box-shadow: inset 3px 0 0 var(--t-accent); }
 .empty { font-size: 12px; opacity: .55; }
 .sheet .seg { background: color-mix(in srgb, var(--tf) 7%, transparent); border-radius: 999px; padding: 4px; gap: 2px; }
 .sheet .seg .b { height: 34px; padding: 0 6px; border-radius: 999px; background: transparent; font-size: 11px; transform: none;
   transition: background .2s var(--ease), color .2s var(--ease); }
 .sheet .seg .b:hover { background: color-mix(in srgb, var(--tf) 8%, transparent); }
 .sheet .seg .b[aria-pressed=true] { background: var(--tf); color: var(--bg); }
+/* beat pulse: --beat (0..1) on <body> from the output meter. `scale` doesn't fight the tiles' own transforms. */
+body.beat:not(.editing) .grid .tile { scale: calc(1 + var(--beat, 0) * .022); transition: scale .09s ease-out, border-radius .3s var(--ease), background .3s var(--ease), color .3s var(--ease), opacity .2s; }
+body.beat .pv-stage, body.beat .fv-main { box-shadow: 0 0 0 calc(var(--beat, 0) * 7px) color-mix(in srgb, var(--t-accent) 45%, transparent), var(--shadow); }
+/* ── modes (Dashboard / Focus / Play): one header switch, one view each ── */
+.modes { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--t-light); box-shadow: var(--shadow); }
+.modes button { all: unset; cursor: pointer; height: 32px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center;
+  font: 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--t-light-fg); transition: background .2s var(--ease), color .2s var(--ease); }
+.modes button:hover { background: color-mix(in srgb, var(--t-light-fg) 8%, transparent); }
+.modes button[aria-selected=true] { background: var(--t-accent); color: var(--t-accent-fg); }
+.modes[data-auto] button[aria-selected=true]::after { content: "AUTO"; font-size: 9px; letter-spacing: .12em; margin-left: 6px; padding: 2px 5px; border-radius: 999px;
+  background: color-mix(in srgb, var(--t-accent-fg) 22%, transparent); }
+.view { display: none; max-width: 1280px; margin: 0 auto; gap: var(--gap); }
+.mode-focus #grid, .mode-play #grid, .mode-focus #editBtn, .mode-play #editBtn, .mode-focus #libBtn, .mode-play #libBtn, .mode-focus #setBtn, .mode-play #setBtn { display: none; }
+.mode-focus #focusView, .mode-play #playView { display: grid; }
+.panel { --bg: var(--t-dark); --tf: var(--t-dark-fg); position: relative; background: var(--bg); color: var(--tf); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); min-width: 0; }
+.panel.light { --bg: var(--t-light); --tf: var(--t-light-fg); }
+[data-theme=dark] .panel { box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.side .lbl { margin-bottom: 10px; flex-wrap: wrap; } .lbl .dstat { margin-left: auto; text-align: right; }
+.stat { display: flex; gap: 28px; } .stat .n { font: 900 38px/1 var(--dot); } .stat .n small { font: 400 12px var(--mono); opacity: .55; margin-left: 3px; }
+.stat .lbl { margin: 6px 0 0; }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: center; font-size: 13px; }
+.legend kbd { font: 10px var(--mono); letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--tf) 10%, transparent); white-space: nowrap; }
+.dial-echo { position: absolute; top: 18px; right: 20px; z-index: 3; pointer-events: none; font: 700 13px var(--mono); padding: 5px 12px; border-radius: 999px;
+  background: var(--t-accent); color: var(--t-accent-fg); opacity: 0; }
+.dial-echo.hit { animation: stamp .9s var(--ease) forwards; }
+.dstat { font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.dstat.on { color: var(--t-accent); opacity: 1; }
+.c-accent .dstat.on, .panel .dstat.on { color: inherit; }
+.dstat.on::before { content: "● "; color: #27c46b; }
+#focusView { grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); }
+.fv-main { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: min(620px, calc(100vh - 110px)); }
+.fv-ring { width: min(400px, 72vw, calc(100vh - 300px)); min-width: 200px; aspect-ratio: 1; container-type: size; flex: none; }
+.fv-ring .fo-ring { width: 100%; height: 100%; }
+.fv-main .fo-ctl .b { width: 48px; height: 48px; } .fv-main .fo-ctl .pp { width: 60px; height: 60px; }
+#playView { grid-template-columns: minmax(0, 1fr) 280px; }
+.pv-stage { height: max(460px, calc(100vh - 110px)); padding: 14px; display: flex; }
+.pv-stage canvas { flex: 1; min-width: 0; width: 100%; height: 100%; display: block; }
+.pv-over { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; padding: 20px; }
+.pv-over > div { background: color-mix(in srgb, var(--bg) 86%, transparent); padding: 18px 26px; border-radius: 22px; }
+.pv-over b { display: block; font: 900 30px/1.1 var(--dot); text-transform: uppercase; margin-bottom: 6px; }
+.pv-over[hidden] { display: none; }
+.pv-stage.boom { animation: boom .45s var(--ease); }
+@keyframes boom { 20% { transform: translateX(-8px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-4px); } }
+.side .seg .b[aria-pressed=true] { background: var(--tf); color: var(--bg); }
+@media (max-width: 760px) { #focusView, #playView { grid-template-columns: 1fr; } .pv-stage { height: 70vh; } }
+/* ── floating focus timer: drag the card, resize from the corner (native grip) ── */
+.fo-float { --bg: var(--sheet); --tf: var(--fg); position: fixed; z-index: 8; width: 150px; min-width: 120px; max-width: 360px; resize: horizontal; overflow: hidden;
+  background: var(--sheet); color: var(--fg); border-radius: min(var(--radius), 28px); padding: 12px; box-shadow: var(--sheet-shadow); cursor: grab; touch-action: none;
+  display: flex; flex-direction: column; gap: 8px; }
+[data-theme=dark] .fo-float { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), var(--sheet-shadow); }
+.fo-float.drag { cursor: grabbing; }
+.ff-ring { width: 100%; aspect-ratio: 1; container-type: size; }
+.ff-ring .fo-ring { width: 100%; height: 100%; }
+.ff-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ff-row .lbl > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ff-row .b { width: 34px; height: 34px; padding: 0; border-radius: 50%; flex: none; background: var(--tf); color: var(--bg); }
+.ff-row .b svg { width: 14px; height: 14px; fill: currentColor; }
+/* 3-2-1 before a fresh start */
+.fo-count { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; pointer-events: none; background: color-mix(in srgb, var(--page) 88%, transparent); }
+.fo-count b { font: 900 min(34vw, 220px)/1 var(--dot); color: var(--fg); }
+.fo-count.pop b { animation: cdPop 1s var(--ease-enter) both; }
+@keyframes cdPop { from { opacity: 0; transform: scale(1.35); } 25% { opacity: 1; transform: none; } to { opacity: .85; } }
+/* break's up, over a paused game */
+.brk-up { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 4; width: min(360px, calc(100% - 28px)); padding: 22px; border-radius: 22px; text-align: center;
+  background: var(--t-light); color: var(--t-light-fg); --bg: var(--t-light); --tf: var(--t-light-fg); box-shadow: var(--sheet-shadow); display: grid; gap: 8px; }
+.brk-up b { font: 900 30px/1.1 var(--dot); text-transform: uppercase; }
+.brk-up > span { font-size: 13px; opacity: .7; margin-bottom: 6px; }
+.fv-main > [data-fv-play] { margin-top: -4px; }
+/* keyboard focus: one 2px ring on every control. Stated last and doubled up so the all:unset button rules
+   (.hbtn, .b, .sc-btn, .modes, blob.css pebbles…) can't wipe it. */
+:root :focus-visible:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:root #palQ:focus-visible { outline-offset: -2px; } /* the palette clips its edges */
 </style>
 </head>
 <body class="">
 <header>
   <div class="brand"><svg class="mark" viewBox="20 20 216 216" aria-hidden="true"><g transform="translate(130.85 123.1) rotate(-8) scale(1.0) translate(-136.0 -130.0)"><g fill="currentColor"><path d="M76 166V50.0A16.0 16.0 0 0 1 108 50.0L118.31 134Z"/><path fill-rule="evenodd" d="M76 166A60 60 0 1 0 196 166A60 60 0 1 0 76 166ZM112 166A24 24 0 1 0 160 166A24 24 0 1 0 112 166Z"/></g><circle cx="136" cy="166" r="12" fill="var(--logo-dot, #E8131C)"/></g></svg><div><span id="brandName">BudsDesk</span><small id="meta">[SEARCHING]</small></div></div>
+  <div class="modes" id="modes" role="tablist" aria-label="Mode"><button role="tab" data-mode="dash">Dashboard</button><button role="tab" data-mode="focus">Focus</button><button role="tab" data-mode="play">Play</button></div>
   <select class="hbtn" id="devPick" aria-label="Device" hidden></select>
   <div class="hbtn" id="status" data-s="disconnected"><i></i><span>offline</span></div>
   <button class="hbtn" id="editBtn" aria-pressed="false">Edit</button>
+  <button class="hbtn" id="libBtn" aria-label="Widget library">Library</button>
   <button class="hbtn" id="setBtn" aria-label="Layout settings">Layout</button>
 </header>
 <div class="notice" id="notice"><b>[BUSY]</b>The buds talk to one controller at a time, so close Nothing X or turn off your phone's Bluetooth. Retrying…</div>
 <div class="notice" id="noDev"><b>[NO DEVICE]</b>No paired Nothing or CMF audio device found. Pair it in your system Bluetooth settings, then pick it above.</div>
 <main class="grid" id="grid"></main>
+<div class="fo-float" id="foFloat" hidden aria-label="Focus timer (drag to move, drag the corner to resize)"></div>
+<div class="fo-count" id="foCount" hidden aria-live="assertive"><b></b></div>
+<section class="view" id="focusView" aria-label="Focus mode"></section>
+<section class="view" id="playView" aria-label="Play mode">
+  <div class="panel pv-stage" id="pvStage"><canvas id="pvCanvas" aria-label="Game"></canvas><span class="dial-echo"></span>
+    <div class="pv-over" id="pvOver"><div><b id="pvTitle"></b><span id="pvSub"></span></div></div>
+    <div class="brk-up" id="brkUp" hidden role="alert"><b>Break's up</b><span id="brkSub"></span>
+      <div class="sc-acts"><button class="b red" aria-pressed="true" data-brk="focus">Back to focus</button><button class="b" data-brk="stay">Keep playing</button></div></div></div>
+  <div class="side" id="pvSide"></div>
+</section>
 
 <div class="scrim" id="scrim"></div>
 <aside class="sheet" id="sheet" aria-label="Layout settings">
@@ -332,11 +480,14 @@ select option { background: var(--sheet); color: var(--fg); }
     <button class="b" data-v="s">S</button><button class="b" data-v="m">M</button><button class="b" data-v="l">L</button><button class="b" data-v="xl">XL</button></div></div>
   <div class="opt"><div class="lbl">Button shape</div><div class="seg" data-pref="btnShape">
     <button class="b" data-v="pill">Pill</button><button class="b" data-v="soft">Soft</button><button class="b" data-v="square">Square</button></div></div>
+  <div class="opt"><div class="lbl">Beat pulse <span>tiles move with the music</span></div><div class="seg" data-pref="beat">
+    <button class="b" data-v="on">On</button><button class="b" data-v="off">Off</button></div></div>
   <div class="opt"><div class="lbl">Tile corners <span id="vRadius"></span></div><input type="range" min="4" max="48" data-pref="radius"></div>
   <div class="opt"><div class="lbl">Gap <span id="vGap"></span></div><input type="range" min="4" max="28" data-pref="gap"></div>
   <div class="opt"><div class="lbl">Tile size <span id="vCell"></span></div><input type="range" min="110" max="220" step="5" data-pref="cell"></div>
-  <div class="opt"><div class="lbl">Hidden tiles</div><div class="hidden-list" id="hiddenList"></div></div>
-  <div class="opt"><button class="b red" aria-pressed="true" id="resetBtn" style="width:100%">Reset layout</button></div>
+  <div class="opt"><div class="lbl">Widgets</div><button class="b" id="openLib" style="width:100%">Open library…</button></div>
+  <div class="opt"><button class="b" id="openScenes" style="width:100%">Shortcuts &amp; scenes…</button></div>
+  <div class="opt"><button class="b" id="openAuto" style="width:100%">Auto mode…</button></div>
   <p class="empty">In Edit mode, drag a tile to move it. Use its buttons to change size, shape and color, or to hide it.</p>
 </aside>
 <aside class="sheet" id="mediaSheet" aria-label="Media tile settings">
@@ -360,8 +511,28 @@ select option { background: var(--sheet); color: var(--fg); }
   <div class="opt"><div class="lbl">Start the next phase automatically</div><div class="seg" data-fcfg="auto"><button class="b" data-v="1">On</button><button class="b" data-v="0">Off</button></div></div>
   <div class="opt"><div class="lbl">Noise cancelling on while focusing</div><div class="seg" data-fcfg="anc"><button class="b" data-v="1">On</button><button class="b" data-v="0">Off</button></div></div>
   <div class="opt" id="fMusicOpt"><div class="lbl">Pause music on breaks</div><div class="seg" data-fcfg="music"><button class="b" data-v="1">On</button><button class="b" data-v="0">Off</button></div></div>
+  <div class="opt"><div class="lbl">Run a scene when focus starts</div><select class="sc-sel" id="fScene" style="width:100%"></select></div>
   <p class="empty">The timer keeps running when the window is closed to the tray. Breaks put your noise mode back and resume any music the timer paused.</p>
 </aside>
+<aside class="sheet" id="libSheet" aria-label="Widget library">
+  <h3>Library <button class="b" id="closeLib">Done</button></h3>
+  <div id="libBody"></div>
+  <div class="opt" style="margin-top:18px"><div class="lbl">Layout file</div><div class="seg"><button class="b" id="libImport">Import</button><button class="b" id="libExport">Export</button></div></div>
+  <div class="opt"><button class="b red" aria-pressed="true" id="resetBtn" style="width:100%">Reset layout</button></div>
+  <p class="empty">Export saves your theme, tile order, sizes, colours and which widgets are shown. Your own media files stay on this computer.</p>
+</aside>
+<aside class="sheet" id="autoSheet" aria-label="Auto mode">
+  <h3>Auto mode <button class="b" id="closeAuto">Done</button></h3>
+  <div id="autoBody"></div>
+</aside>
+<aside class="sheet" id="scenesSheet" aria-label="Shortcuts">
+  <h3>Shortcuts <button class="b" id="closeScenes">Done</button></h3>
+  <div id="scBody"></div>
+</aside>
+<div class="pal" id="palette" hidden><div class="pal-box" role="dialog" aria-label="Command palette">
+  <input id="palQ" placeholder="Run a scene or a command…" spellcheck="false" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="palList" aria-label="Run a scene or a command">
+  <div class="pal-list" id="palList" role="listbox"></div></div></div>
+<datalist id="scApps"></datalist>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -417,7 +588,7 @@ const TILES = {
       <div class="art pair">${F().unit === "stereo" ? `<span class="bud u ${budState("unit")}">${dots("buds")}</span>`
         : `<span class="bud bl ${budState("left")}">${dots("budL")}</span><span class="bud br ${budState("right")}">${dots("budR")}</span>`}</div>
       <div class="foot"><div><div class="title">${S.status === "connected" ? "Connected" : S.status === "unavailable" ? "Busy" : S.status === "nodevice" ? "No device" : "Searching"}</div>
-        <div class="lbl" data-sn style="margin-top:4px">${S.serial ? "SN " + S.serial.slice(-6) : "[" + S.status + "]"}</div></div>
+        <div class="lbl" data-sn style="margin-top:4px">${S.serial ? "SN " + S.serial.slice(-6) : "[" + statusLbl() + "]"}</div></div>
         <div class="lbl">${wearText().toUpperCase()}</div></div>` },
   battery: { name: "Battery", w: 2, h: 1, c: "dark", s: "soft", render: () => {
       const cell = (k, label) => { const b = S.battery[k], p = b ? b.pct : null, on = Math.round((p || 0) / 10);
@@ -502,7 +673,7 @@ function gauge() {
   }
   return `<svg class="gauge vol" viewBox="0 0 100 100" role="slider" tabindex="0" aria-label="System volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${VOL ? Math.round(VOL.v * 100) : 0}">${ticks}
     <circle cx="50" cy="50" r="30" fill="none" stroke="currentColor" stroke-opacity=".2"/>
-    <g class="knob" style="transform: rotate(${VOL ? VOL.v * 360 : 0}deg)"><circle cx="50" cy="26" r="2.5" fill="var(--t-accent)"/></g>
+    <g class="knob" style="transform: rotate(${VOL ? VOL.v * 360 : 0}deg)"><circle cx="50" cy="26" r="2.5" fill="var(--hl)"/></g>
     <text class="vtx" x="50" y="50" text-anchor="middle" font-family="Doto" font-weight="900" font-size="15" fill="currentColor">${volText()}</text>
     <text x="50" y="61" text-anchor="middle" font-family="Space Mono" font-size="5.2" fill="currentColor" fill-opacity=".6" letter-spacing=".6">${dialVol ? "ROTATE DIAL" : "VOLUME"}</text></svg>`;
 }
@@ -795,35 +966,85 @@ function foCells() {
   const f = FO || { phase: "idle", round: 1 };
   return `<div class="cl cl-fo ph-${f.phase} ${f.running ? "run" : ""}">${foRing()}${foDots()}${foCtl()}<button class="fo-cfg" data-focus-cfg aria-label="Focus timer settings" title="Focus timer settings">⚙</button></div>`;
 }
-function chime(up) { // two soft sine notes, no audio file; up = into focus
+// sine notes in sequence, no audio files. notes: [[hz, start s, length s]]
+function tone(notes, gain = .16) {
   try {
     const A = chime.ctx || (chime.ctx = new AudioContext()); A.resume();
-    (up ? [523.25, 783.99] : [783.99, 523.25]).forEach((f, i) => {
-      const t = A.currentTime + i * 0.2, o = A.createOscillator(), g = A.createGain();
-      o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
-      o.connect(g).connect(A.destination); o.start(t); o.stop(t + 1.2);
+    notes.forEach(([f, at, len]) => {
+      const t = A.currentTime + at, o = A.createOscillator(), g = A.createGain();
+      o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(g).connect(A.destination); o.start(t); o.stop(t + len + .05);
     });
   } catch {}
 }
+function chime(up) { tone((up ? [523.25, 783.99] : [783.99, 523.25]).map((f, i) => [f, i * .2, 1.1])); } // a phase change; up = into focus (a function: chime.ctx lives on it)
+const tick = () => tone([[880, 0, .12]], .12);
+const go = () => tone([[659.25, 0, .25], [1046.5, .12, .6]], .18);
+const breakUp = () => tone([[523.25, 0, .35], [659.25, .18, .35], [783.99, .36, .35], [1046.5, .54, 1.2]], .24);
 function focusTick(st) {
   const prev = FO;
   FO = st && typeof st === "object" && st.phase ? st : null; foAt = Date.now();
   if (FO && prev && prev.phase !== FO.phase && FO.phase !== "idle" && prev.phase !== "idle") { // a real phase change (not start / reset)
-    chime(FO.phase === "focus");
+    if (FO.phase === "focus" && (prev.phase === "short" || prev.phase === "long")) breakOver(); else chime(FO.phase === "focus");
     document.querySelectorAll(".tile.focus").forEach(t => stamp(t, FO.phase === "focus" ? "Focus" : "Break"));
   }
   if (document.body.classList.contains("fopen")) drawFocusSheet();
+  if (P && P.mode === "focus") drawMode();
+  drawFloat();
   if (ptrDown) return;
   document.querySelectorAll(".tile.focus").forEach(el => morph(el.querySelector(".body"), isCells() ? foCells() : foTile()));
 }
+let countT = null;
 function focusCmd(v) {
+  if (countT && (v === "toggle" || v === "start" || v === "pause" || v === "reset")) return countdown(false); // a second press cancels the 3-2-1
   if (v === "toggle") v = FO && FO.running ? "pause" : "start";
   if (v === "start" && !chime.ctx) try { chime.ctx = new AudioContext(); } catch {} // created on a click, so the later chime may play
+  const fresh = !FO || FO.phase === "idle" || (!FO.running && FO.left >= FO.total - .5); // resuming a pause starts at once
+  if (v === "start" && fresh) return countdown(true);
   api().focus_cmd(v).then(focusTick);
+}
+function countdown(on) {
+  const el = $("#foCount"); clearTimeout(countT); countT = null; el.hidden = !on;
+  if (!on) return;
+  const step = n => {
+    if (!n) { countT = null; el.hidden = true; go(); return api().focus_cmd("start").then(focusTick); }
+    el.firstChild.textContent = n; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); tick();
+    countT = setTimeout(() => step(n - 1), 1000);
+  };
+  step(3);
+}
+// the break ran out: alert; in a game, pause it and offer the way back
+function breakOver() {
+  breakUp();
+  document.querySelectorAll(".tile.focus").forEach(t => stamp(t, "Focus"));
+  if (!P || P.mode !== "play") return;
+  Play.pause();
+  $("#brkSub").textContent = FO && FO.running ? `Round ${FO.round} has started` : "Start the next round when you're ready";
+  $("#brkUp").hidden = false;
+}
+// floating timer: drag anywhere, resize from the corner; shown outside the Focus view while a session is on
+function drawFloat() {
+  const el = $("#foFloat"); if (!el || !P) return;
+  const show = !!(FO && FO.phase !== "idle" && P.mode !== "focus"), appear = show && el.hidden;
+  el.hidden = !show;
+  if (!show) return;
+  const f = FO;
+  morph(el, `<div class="ff-ring fo ph-${f.phase} ${f.running ? "run" : ""}">${foRing()}</div>
+    <div class="ff-row"><span class="lbl"><span>${f.running ? FO_PH[f.phase] : "Paused"}</span></span>
+    <button class="b pp" data-focus="toggle" aria-label="${f.running ? "Pause" : "Start"}">${f.running ? NPI.pause : NPI.play}</button></div>`);
+  if (appear) placeFloat(); // after the content, so its real height is clamped into the window
+}
+function placeFloat() { // saved spot, clamped into the window (it may have shrunk since)
+  const el = $("#foFloat"), d = P.foFloat || {}, w = Math.max(120, Math.min(360, +d.w || 150));
+  el.style.width = w + "px";
+  const r = el.getBoundingClientRect();
+  const x = Number.isFinite(d.x) ? d.x : innerWidth - r.width - 18, y = Number.isFinite(d.y) ? d.y : innerHeight - r.height - 18;
+  el.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + "px";
+  el.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, y)) + "px";
 }
 setInterval(() => { // ring + clock between pushes, without a re-render
   if (document.hidden || !FO || !FO.running) return;
-  document.querySelectorAll(".tile.focus").forEach(el => {
+  document.querySelectorAll(".tile.focus, #focusView, #foFloat").forEach(el => {
     const a = el.querySelector(".fo-ring .arc"), t = el.querySelector(".fo-time");
     if (a) a.style.strokeDashoffset = foOff();
     if (t) t.textContent = foTime();
@@ -840,6 +1061,8 @@ function drawFocusSheet() {
     else el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === !!c[k])));
   });
   $("#fMusicOpt").style.display = META && META.nowplaying ? "" : "none";
+  if (document.activeElement !== $("#fScene"))
+    $("#fScene").innerHTML = `<option value="">None</option>` + SCN.scenes.map(s => `<option value="${esc(s.id)}" ${s.id === c.scene ? "selected" : ""}>${esc(s.emoji + " " + s.name)}</option>`).join("");
 }
 const toggleFocus = open => { document.body.classList.toggle("fopen", open); if (open) drawFocusSheet(); };
 
@@ -892,19 +1115,22 @@ const Waves = (() => {
     ctx.globalAlpha = 1;
     return maxA;
   }
+  // "Beat pulse" (Layout sheet): the same onset pulse, written on <body> so every tile and the Play stage can use it
+  const beatAll = () => !!(P && P.beat === "on" && META.levels && !reducedMotion);
   function loop(now) {
     raf = 0;
-    if (document.hidden || !visible.size) return;
+    if (document.hidden || (!visible.size && !beatAll())) return;
     poll(now);
-    const t = now / 1000;
-    let any = false;
-    visible.forEach(tile => { if (!tile.isConnected) return; any = true; if (tile.classList.contains("hero")) heroBeat(tile); else draw(tile, t, LV); });
+    const t = now / 1000, b = (META.levels ? beatStep(LV) : 0).toFixed(3);
+    let any = beatAll();
+    if (any) document.body.style.setProperty("--beat", b);
+    visible.forEach(tile => { if (!tile.isConnected) return; any = true; if (tile.classList.contains("hero")) tile.style.setProperty("--beat", b); else draw(tile, t, LV); });
     const on = Math.max(LV[0], LV[1]) > .02;
     if (on !== WAVE_ON) { WAVE_ON = on; document.querySelectorAll(".wlbl").forEach(e => e.textContent = waveLabel()); }
     if (any) raf = requestAnimationFrame(loop);
   }
   // beat pulse (#4): kick on onsets (level jumping above its own recent average), not on loudness — compressed
-  // music sits at a steady high level and would look frozen. pulse is written as --beat on the hero only.
+  // music sits at a steady high level and would look frozen. pulse is written as --beat on the hero (and <body>, above).
   let avg = 0, pulse = 0;
   function beatStep(lv) {
     const m = (lv[0] + lv[1]) / 2;
@@ -912,10 +1138,10 @@ const Waves = (() => {
     pulse = Math.max(pulse * .85, Math.min(1, Math.max(0, m - avg * 1.08) * 4));
     return pulse;
   }
-  function heroBeat(tile) { tile.style.setProperty("--beat", (META.levels ? beatStep(LV) : 0).toFixed(3)); }
   function kick() {
+    if (!beatAll()) document.body.style.removeProperty("--beat");
     if (reducedMotion) { visible.forEach(tile => tile.classList.contains("hero") || draw(tile, 0, [0, 0])); return; } // one calm static frame
-    if (!raf && !document.hidden && visible.size) raf = requestAnimationFrame(loop);
+    if (!raf && !document.hidden && (visible.size || beatAll())) raf = requestAnimationFrame(loop);
   }
   function attach() { // after every build(): tiles are new elements
     if (io) io.disconnect();
@@ -924,12 +1150,681 @@ const Waves = (() => {
     document.querySelectorAll(".tile.waves, .tile.hero").forEach(el => io.observe(el));
   }
   document.addEventListener("visibilitychange", kick);
-  return { attach, frame: draw, beatStep };
+  return { attach, frame: draw, beatStep, kick };
 })();
 window.Waves = Waves;
 
+/* ── Scenes (#8): one-press multi-actions. Python (scenes.py) stores and runs them; every trigger (this tile, the
+   palette, hotkeys, tray, --scene, budsdesk://) ends in api.run_scene. ── */
+let SCN = { scenes: [], hotkey_err: {}, hotkeys: false }, scEd = null, scApps = null, scLog = null, scRec = false;
+const MAC = navigator.platform.startsWith("Mac");
+const STEP_LBL = { app: "Open app", url: "Open link", media: "Media", anc: "Noise", delay: "Wait" };
+const MEDIA_LBL = { play: "Play", pause: "Pause", toggle: "Play / pause", next: "Next track", prev: "Previous track" };
+const ANC_LBL = { off: "Off", transparency: "Transparency", high: "ANC high", mid: "ANC mid", low: "ANC low", adaptive: "ANC adaptive" };
+const TPL = ["💻 Coding mood", "🎮 Gaming", "🎙️ Meeting", "🌙 Sleep"];
+const keyLbl = k => !k ? "" : MAC ? k.replace(/Ctrl\+/g, "⌃").replace(/Alt\+/g, "⌥").replace(/Shift\+/g, "⇧").replace(/(Win|Cmd)\+/g, "⌘") : k;
+function deckBtns() {
+  if (!SCN.scenes.length) return `<div class="deck-empty"><div class="lbl"><span>No scenes yet</span></div><button class="b" data-scenes-cfg>Set up</button></div>`;
+  return `<div class="sc-deck">${SCN.scenes.map(s => `<button class="sc-btn" data-scene="${esc(s.id)}" title="${esc(s.name)}${s.hotkey ? " · " + esc(keyLbl(s.hotkey)) : ""}"><span class="em">${esc(s.emoji)}</span><span class="nm2">${esc(s.name)}</span></button>`).join("")}</div>`;
+}
+TILES.deck = { name: "Scenes", w: 2, h: 1, c: "dark", s: "soft",
+  render: () => `<div class="lbl"><span title="${MAC ? "⌘" : "Ctrl+"}K runs a scene from anywhere">Scenes</span><span><button class="lbl-link" data-scenes-cfg aria-label="Edit scenes and shortcuts">Edit</button></span></div>${deckBtns()}`,
+  blob: () => `<div class="cl"><div class="cl-sub">Scenes · <button class="lbl-link" data-scenes-cfg aria-label="Edit scenes and shortcuts">Edit</button></div>${deckBtns()}</div>` };
+function setScenes(v) {
+  if (v && Array.isArray(v.scenes)) SCN = v;
+  document.querySelectorAll(".tile.deck").forEach(el => morph(el.querySelector(".body"), (isCells() ? TILES.deck.blob : TILES.deck.render)()));
+  if (document.body.classList.contains("sopen")) drawScenes();
+  if (document.body.classList.contains("fopen")) drawFocusSheet();
+  drawMode();
+}
+function runScene(id) {
+  api().run_scene(id);
+  document.querySelectorAll(`.sc-btn[data-scene="${CSS.escape(id)}"]`).forEach(b => { b.classList.add("ran"); setTimeout(() => b.classList.remove("ran"), 1200); });
+}
+window.sceneRan = (id, log) => { // pushed by Python after any trigger finishes
+  const bad = (log || []).filter(x => !x.ok).length;
+  document.querySelectorAll(".tile.deck").forEach(t => stamp(t, bad ? (isCells() ? `${bad} step failed` : `[${bad} FAILED]`) : word("ran")));
+};
+// ── Shortcuts sheet: list ⇄ editor. The editor works on a draft; Save sends the whole list to Python.
+const freeKey = () => { const used = new Set(SCN.scenes.map(s => s.hotkey)); for (let i = 1; i <= 9; i++) if (!used.has(`Ctrl+Alt+${i}`)) return `Ctrl+Alt+${i}`; return ""; };
+function scList() {
+  const rows = SCN.scenes.map((s, i) => `<div class="sc-row" data-scedit="${i}"><span class="em" aria-hidden="true">${esc(s.emoji)}</span><button class="nm2 lbl-plain" data-scedit="${i}" aria-label="Edit ${esc(s.name)}">${esc(s.name)}</button>
+    ${s.hotkey ? `<kbd>${esc(keyLbl(s.hotkey))}</kbd>` : ""}<button class="b" data-scrun="${esc(s.id)}" aria-label="Run ${esc(s.name)}">Run</button></div>`).join("");
+  return `<div class="opt">${rows || `<p class="empty" style="margin-bottom:8px">A scene runs several actions with one press: open apps and links, play music, switch noise control.</p>`}
+      <button class="b" data-scnew style="width:100%;margin-top:4px">+ New scene</button></div>
+    <div class="opt"><div class="lbl">Templates</div><div class="sc-tpl">${TPL.map((t, i) => `<button class="b" data-sctpl="${i}">${t}</button>`).join("")}</div></div>
+    <div class="opt"><div class="lbl">Backup</div><div class="seg"><button class="b" data-scio="export">Export</button><button class="b" data-scio="import">Import</button></div></div>
+    <p class="empty">Run a scene from the Scenes tile, ${MAC ? "⌘" : "Ctrl+"}K, ${MAC ? "" : "the tray menu, "}its keyboard shortcut, a <b>budsdesk://scene/&lt;id&gt;</b> link
+      (also from a Stream Deck “Website” key) or <b>BudsDesk --scene "name"</b>.</p>`;
+}
+function stepVal(st, i) {
+  const v = esc(st.value);
+  if (st.type === "app") {
+    const a = (scApps || []).find(x => x.target === st.value);
+    return `<input class="sc-in" list="scApps" data-scv="${i}" value="${a ? esc(a.name) : v}" placeholder="Pick an app…"><button class="b" data-scbrowse="${i}" title="Browse" aria-label="Browse for an app">…</button>`;
+  }
+  if (st.type === "url") return `<input class="sc-in" data-scv="${i}" value="${v}" placeholder="https://… or spotify:playlist:…" spellcheck="false">`;
+  if (st.type === "delay") return `<input class="sc-in" type="number" min="0.1" max="60" step="0.5" data-scv="${i}" value="${v}" aria-label="Seconds"><span class="lbl" style="align-self:center">s</span>`;
+  const opts = st.type === "media" ? MEDIA_LBL : ANC_LBL;
+  return `<select class="sc-sel" data-scv="${i}">${Object.entries(opts).map(([k, l]) => `<option value="${k}" ${k === st.value ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+}
+function scEditor() {
+  const d = scEd.draft, err = d.id && SCN.hotkey_err[d.id];
+  return `<div class="opt"><div class="sc-line"><input class="sc-in" id="scEmoji" value="${esc(d.emoji)}" style="width:52px;flex:none;text-align:center" aria-label="Emoji">
+      <input class="sc-in" id="scName" value="${esc(d.name)}" placeholder="Scene name" aria-label="Scene name"></div></div>
+    <div class="opt"><div class="lbl">Steps, in order</div>
+      ${d.steps.map((st, i) => `<div class="sc-step"><span class="lbl">${STEP_LBL[st.type]}</span><div class="vals">${stepVal(st, i)}</div>
+        <div class="ops"><button class="b" data-scmv="${i},-1" aria-label="Move up" ${i ? "" : "disabled"}>↑</button><button class="b" data-scrm="${i}" aria-label="Remove step">✕</button></div></div>`).join("") || `<p class="empty">No steps yet.</p>`}
+      <div class="sc-line" style="margin-top:8px;flex-wrap:wrap">${Object.entries(STEP_LBL).map(([k, l]) => `<button class="b" data-scadd="${k}">+ ${l}</button>`).join("")}</div></div>
+    <div class="opt"><div class="lbl">Keyboard shortcut</div>
+      ${SCN.hotkeys ? `<div class="sc-line"><button class="b sc-rec" id="scRec" aria-pressed="${scRec}" style="flex:1">${scRec ? "Press keys… (Esc cancels)" : d.hotkey ? esc(keyLbl(d.hotkey)) : "Record shortcut"}</button>
+        ${d.hotkey ? `<button class="b" id="scKeyClr" aria-label="Clear shortcut">✕</button>` : ""}</div>${err ? `<div class="sc-err">${esc(err)}</div>` : ""}`
+        : `<p class="empty">Global shortcuts aren't available on this system yet. Use the link or command line below instead.</p>`}</div>
+    ${d.id ? `<div class="opt"><div class="lbl">Link</div><div class="sc-line"><input class="sc-in" readonly value="budsdesk://scene/${esc(d.id)}" id="scLink"><button class="b" id="scCopy">Copy</button></div></div>` : ""}
+    <div class="opt"><div class="sc-acts"><button class="b red" aria-pressed="true" id="scSave">Save</button><button class="b" id="scTest">Test run</button></div>
+      ${scLog ? `<div class="sc-log">${scLog.map(x => `<div class="${x.ok ? "" : "no"}">${x.ok ? "✓" : "✗"} ${STEP_LBL[x.type]}${x.msg ? " — " + esc(x.msg) : ""}</div>`).join("")}</div>` : ""}</div>
+    <div class="opt"><div class="sc-acts"><button class="b" id="scBack">Back</button>${scEd.idx >= 0 ? `<button class="b" id="scDel">Delete</button>` : ""}</div></div>`;
+}
+function drawScenes() {
+  const body = $("#scBody"); if (!body) return;
+  const keep = document.activeElement && body.contains(document.activeElement) && document.activeElement.id; // keep typing focus on redraw
+  body.innerHTML = scEd ? scEditor() : scList();
+  if (keep && $("#" + keep)) $("#" + keep).focus();
+}
+async function loadApps() {
+  if (scApps) return;
+  scApps = await api().apps() || [];
+  $("#scApps").innerHTML = scApps.map(a => `<option value="${esc(a.name)}">`).join("");
+  if (scEd) drawScenes();
+}
+function editScene(idx, draft) {
+  scEd = { idx, draft: JSON.parse(JSON.stringify(draft || SCN.scenes[idx])) }; scLog = null; scRec = false;
+  loadApps(); drawScenes();
+}
+async function saveDraft() {
+  const list = SCN.scenes.slice(), d = { ...scEd.draft, name: scEd.draft.name.trim() || "Scene" };
+  if (scEd.idx >= 0) list[scEd.idx] = d; else list.push(d);
+  setScenes(await api().save_scenes(list));
+  scEd.idx = scEd.idx >= 0 ? scEd.idx : SCN.scenes.length - 1;
+  scEd.draft = JSON.parse(JSON.stringify(SCN.scenes[scEd.idx])); // cleaned by Python (id, clamped values)
+  drawScenes();
+}
+const toggleScenes = open => { document.body.classList.toggle("sopen", open); if (open) { scEd = null; drawScenes(); } else scRec = false; };
+function recKey(e) { // hotkey recorder: modifiers + one key; Esc cancels, Backspace clears
+  if (!scRec) return false;
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === "Escape") { scRec = false; return drawScenes(), true; }
+  if (e.key === "Backspace" || e.key === "Delete") { scEd.draft.hotkey = ""; scRec = false; return drawScenes(), true; }
+  const c = e.code, k = /^Digit\d$/.test(c) ? c.slice(5) : /^Key[A-Z]$/.test(c) ? c.slice(3) : /^F\d+$/.test(c) ? c : /^Numpad\d$/.test(c) ? "Num" + c.slice(6)
+    : { Space: "Space", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right", Home: "Home", End: "End", PageUp: "PageUp", PageDown: "PageDown", Insert: "Insert" }[c];
+  const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Win"].filter(Boolean);
+  if (!k || !mods.length) return true; // wait for a full combo
+  scEd.draft.hotkey = [...mods, k].join("+"); scRec = false; drawScenes(); return true;
+}
+// ── Ctrl/⌘+K palette: scenes first, then app commands; fuzzy = the letters appear in order
+function palItems() {
+  const on = S && S.status === "connected", out = SCN.scenes.map(s => ({ em: s.emoji, name: s.name, kind: "Scene", run: () => runScene(s.id) }));
+  if (on && (F().anc || F().transparency)) ["off", ...(F().transparency ? ["transparency"] : []), ...(F().anc ? ancLv() : [])].forEach(m => out.push({ em: "🎧", name: `Noise control: ${ANC_LBL[m] || m}`, kind: "Buds", run: () => act("anc", m) }));
+  if (on && F().eq) F().eq_names.forEach((n, i) => out.push({ em: "🎚️", name: `EQ: ${n}`, kind: "Buds", run: () => act("listening", i) }));
+  if (on && F().low_lag) out.push({ em: "⚡", name: `Low lag ${S.latency ? "off" : "on"}`, kind: "Buds", run: () => act("qlag") });
+  if (META && META.nowplaying) out.push({ em: "⏯️", name: "Play / pause music", kind: "Media", run: () => npCmd("toggle") }, { em: "⏭️", name: "Next track", kind: "Media", run: () => npCmd("next") });
+  out.push({ em: "⏱️", name: FO && FO.running ? "Pause focus timer" : "Start focus timer", kind: "Focus", run: () => focusCmd("toggle") });
+  [["light", "Light"], ["dark", "Dark"], ["blob", "Cells B/W"], ["blobc", "Cells color"]].forEach(([v, l]) => out.push({ em: "🎨", name: `Theme: ${l}`, kind: "Layout",
+    run: () => { P.theme = v; save(); vt(() => { applyPrefs(); Cells.reset(); build(); }); } }));
+  [["dash", "Dashboard", "▦"], ["focus", "Focus", "🎯"], ["play", "Play", "🕹️"]].forEach(([m, l, em]) => out.push({ em, name: `Mode: ${l}`, kind: "Mode", run: () => setMode(m) }));
+  out.push({ em: "🪄", name: "Auto mode settings", kind: "Open", run: () => { closeSheets(); toggleAuto(true); } });
+  out.push({ em: "⌨️", name: "Shortcuts & scenes", kind: "Open", run: () => { closeSheets(); toggleScenes(true); } }, { em: "▦", name: "Layout settings", kind: "Open", run: () => { closeSheets(); document.body.classList.add("open"); } });
+  return out;
+}
+const closeSheets = () => document.body.classList.remove("open", "mopen", "fopen", "sopen", "lopen", "aopen");
+const fuzzy = (q, s) => { s = s.toLowerCase(); let i = 0; for (const ch of q) { i = s.indexOf(ch, i); if (i < 0) return -1; i++; } return s.startsWith(q) ? 2 : s.includes(q) ? 1 : 0; };
+let palSel = 0, palRes = [];
+function drawPal() {
+  const q = $("#palQ").value.trim().toLowerCase();
+  palRes = palItems().map((it, i) => ({ it, sc: q ? fuzzy(q, it.name) : 0, i })).filter(x => x.sc >= 0).sort((a, b) => b.sc - a.sc || a.i - b.i).map(x => x.it);
+  palSel = Math.min(palSel, Math.max(0, palRes.length - 1));
+  $("#palQ").setAttribute("aria-activedescendant", palRes.length ? "pal" + palSel : "");
+  $("#palList").innerHTML = palRes.map((it, i) => `<div class="pal-it ${i === palSel ? "on" : ""}" id="pal${i}" data-pal="${i}" role="option" aria-selected="${i === palSel}"><span class="em">${esc(it.em)}</span><span class="nm2">${esc(it.name)}</span><small>${it.kind}</small></div>`).join("")
+    || `<div class="pal-it"><span class="nm2 empty">Nothing matches</span></div>`;
+  $("#palList .on")?.scrollIntoView({ block: "nearest" });
+}
+let palBack = null;
+function togglePal(open) {
+  if (open && $("#palette").hidden) palBack = document.activeElement;
+  $("#palette").hidden = !open;
+  $("#palQ").setAttribute("aria-expanded", String(!!open));
+  if (open) { $("#palQ").value = ""; palSel = 0; drawPal(); $("#palQ").focus(); }
+  else if (palBack && palBack.isConnected) { palBack.focus?.({ preventScroll: true }); palBack = null; }
+}
+function palRun(i) { const it = palRes[i]; togglePal(false); if (it) it.run(); }
+
+/* ── Modes: Dashboard / Focus / Play, with the Smart Dial as the input (dial.py has the probe results) ──
+   Presses reach the PC only as media keys (AVRCP -> the OS media session), so while a mode needs the dial this page
+   becomes the active media session (near-silent loop + Media Session handlers). Rotate and hold are read by Python
+   (volume / low-lag flip, put straight back) and pushed as dialEvt(). */
+const Dial = (() => {
+  const ACTS = [["play", "single"], ["pause", "single"], ["nexttrack", "double"], ["previoustrack", "triple"]];
+  let audio = null;
+  const D = { on: false, armed: false, blocked: false };
+  function wav(sec = 30, rate = 8000) { // ±1 LSB square wave; Chromium only registers an audible-length media session
+    const n = sec * rate, b = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); b.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, "data"); b.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, i % 2 ? 1 : -1, true);
+    return URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  }
+  D.start = async () => {
+    if (D.on) return D.check();
+    D.on = true;
+    D.check(); // turns + hold come from Python: arm it before (and regardless of) the audio below
+    try { audio = audio || Object.assign(new Audio(wav()), { loop: true }); await audio.play(); D.blocked = false; }
+    catch { D.blocked = true; return drawMode(); } // presses need the media session: the next click retries (turns already work)
+    const ms = navigator.mediaSession;
+    if (ms) {
+      ms.metadata = new MediaMetadata({ title: `BudsDesk ${P.mode === "play" ? "Play" : "Focus"}`, artist: "Smart Dial" });
+      ACTS.forEach(([a, e]) => { try { ms.setActionHandler(a, () => dialEvt(e)); } catch {} });
+      ms.playbackState = "playing";
+    }
+    D.check();
+  };
+  D.check = async () => { // (re)arm the Python side: needs the buds connected and a dial model
+    if (!D.on || D.armed || !S || !S.model || !F().dial) return drawMode(); // the buds' control link isn't needed for turns
+    D.armed = !!(await api().dial_arm(true)); drawMode();
+  };
+  D.stop = () => {
+    if (!D.on && !D.armed && !D.blocked) return;
+    D.blocked = false;
+    D.on = false;
+    if (audio) audio.pause();
+    if (navigator.mediaSession) ACTS.forEach(([a]) => { try { navigator.mediaSession.setActionHandler(a, null); } catch {} });
+    api().dial_arm(false); // always: Python is the source of truth (a no-op there when not armed)
+    D.armed = false; drawMode();
+  };
+  return D;
+})();
+const wantDial = () => P.mode === "play" ? P.games.input !== "keys" || Play.ext() : P.mode === "focus" && P.dialFocus; // Any game needs the dial
+const syncDial = () => wantDial() ? Dial.start() : Dial.stop();
+window.dialPause = () => Dial.stop(); // Python: window hidden to the tray -> the dial is the user's again
+const ECHO = { left: "◀", right: "▶", single: "●", double: "●●", triple: "●●●", hold: "━", up: "▲", down: "▼", west: "◀", east: "▶" };
+window.dialEvt = e => {
+  const v = $(P.mode === "play" ? "#playView" : "#focusView"), ec = v && v.querySelector(".dial-echo");
+  if (ec) { ec.textContent = ECHO[e] || e; ec.classList.remove("hit"); void ec.offsetWidth; ec.classList.add("hit"); }
+  if (P.mode === "play") return Play.input(e);
+  if (P.mode === "focus") ({ single: () => focusCmd("toggle"), double: () => focusCmd("skip"), right: () => focusCmd("add"), left: () => focusCmd("sub"), hold: () => focusCmd("reset") })[e]?.();
+};
+function dialStatus() {
+  if (P.mode === "play" && P.games.input === "keys" && !Play.ext()) return `<span class="dstat">Keyboard only</span>`;
+  if (!S || !S.model || !F().dial) return `<span class="dstat">Keyboard${P.mode === "play" ? "" : " / mouse"}</span>`;
+  if (Dial.blocked) return `<span class="dstat">Turns work · click once for presses</span>`;
+  return Dial.armed ? `<span class="dstat on">Dial captured${S.status === "connected" ? "" : " · hold needs the buds link"}</span>` : `<span class="dstat">Dial off</span>`;
+}
+function setMode(m, user = true, auto = false) {
+  if (!["dash", "focus", "play"].includes(m)) m = "dash";
+  if (!auto) { AUTO.by = AUTO.prev = null; } // the user's own choice: auto never undoes it
+  $("#modes").toggleAttribute("data-auto", !!AUTO.by);
+  if (user && P.mode === m) return;
+  P.mode = m; if (user) save();
+  if (document.body.classList.contains("editing")) $("#editBtn").click();
+  const go = () => { document.body.classList.remove("mode-dash", "mode-focus", "mode-play"); document.body.classList.add("mode-" + m); drawMode(); };
+  user ? vt(go) : go();
+  document.querySelectorAll("#modes [data-mode]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
+  syncDial(); Play.active(m === "play");
+  if (m !== "play") $("#brkUp").hidden = true;
+  drawFloat();
+}
+window.setMode = setMode;
+function drawMode() {
+  if (!P) return;
+  if (P.mode === "focus") morph($("#focusView"), fvHtml());
+  if (P.mode === "play" && !(document.activeElement.tagName === "SELECT" && $("#pvSide").contains(document.activeElement))) morph($("#pvSide"), Play.side()); // don't redraw under an open dropdown
+}
+
+// ── Focus mode: the same Python timer as the tile, full window, dial-first
+function fvHtml() {
+  const f = FO || { phase: "idle", round: 1, running: false }, t = (FO && FO.today) || { mins: 0, sessions: 0 };
+  return `<div class="panel fv-main"><span class="dial-echo"></span><div class="lbl" style="align-self:stretch"><span>Focus</span><span>Round ${f.round}</span></div>
+      <div class="fv-ring fo ph-${f.phase} ${f.running ? "run" : ""}">${foRing()}</div>${foDots()}${foCtl()}
+      ${f.phase === "short" || f.phase === "long" ? `<button class="b" data-fv-play>Play a game while you wait</button>` : ""}</div>
+    <div class="side">
+      <div class="panel light"><div class="lbl"><span>Today</span></div><div class="stat"><div><div class="n">${t.mins}<small>min</small></div><div class="lbl">Focused</div></div>
+        <div><div class="n">${t.sessions}</div><div class="lbl">Sessions</div></div></div></div>
+      <div class="panel light"><div class="lbl"><span>Smart Dial</span>${dialStatus()}</div>
+        <div class="legend"><kbd>● Press</kbd><span>Start / pause</span><kbd>●● Double</kbd><span>Skip to the next phase</span><kbd>◀ ▶ Turn</kbd><span>−1 / +1 minute</span><kbd>━ Hold</kbd><span>Reset</span></div>
+        <div class="seg" style="margin-top:14px" data-dialfocus><button class="b" data-v="1" ${pressed(P.dialFocus)}>Dial runs the timer</button><button class="b" data-v="0" ${pressed(!P.dialFocus)}>Normal dial</button></div>
+        <button class="b" data-focus-cfg style="width:100%;margin-top:8px">Timer settings…</button></div>
+      ${SCN.scenes.length ? `<div class="panel"><div class="lbl"><span>Scenes</span></div>${deckBtns()}</div>` : ""}
+    </div>`;
+}
+
+// ── Play mode: small canvas games built for the dial's 5 inputs (keyboard works too)
+const DIAL_LBL = { turn: "◀ ▶ Turn", single: "● Press", double: "●● Double", hold: "━ Hold" };
+const KEY_LBL = { turn: "← → or A D", single: "Space, ↑ or W", double: "↓, S or Enter", hold: "Esc or P" };
+const kbOnly = () => !!(P && (P.games.input === "keys" || !(S && S.model && F().dial)));
+const Play = (() => {
+  const G = {}, KEYS = { ArrowLeft: "left", ArrowRight: "right", " ": "single", ArrowUp: "single", ArrowDown: "double", Enter: "double", Escape: "hold", p: "hold", P: "hold",
+    a: "left", A: "left", d: "right", D: "right", w: "single", W: "single", s: "double", S: "double" };
+  let cur = null, st = "ready", score = 0, raf = 0, last = 0, on = false, fx = [], W = 0, H = 0;
+  const cv = () => $("#pvCanvas");
+  // particle bursts: games call Play.burst(x, y, n) in canvas px (a line clear, food, a merge, game over)
+  function burst(x, y, n = 18, spread = 1) {
+    if (reducedMotion) return;
+    for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = (60 + Math.random() * 260) * spread;
+      fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 1, r: 1.5 + Math.random() * 3, alt: Math.random() < .3 }); }
+    if (fx.length > 600) fx.splice(0, fx.length - 600);
+  }
+  function drawFx(c, dt, C) {
+    fx = fx.filter(p => (p.life -= dt * 1.3) > 0);
+    fx.forEach(p => { p.vy += 420 * dt; p.vx *= .985; p.x += p.vx * dt; p.y += p.vy * dt;
+      c.globalAlpha = p.life; c.fillStyle = p.alt ? C.fg : C.acc; c.beginPath(); c.arc(p.x, p.y, p.r * (.5 + p.life * .5), 0, 7); c.fill(); });
+    c.globalAlpha = 1;
+  }
+  const id = () => (G[P.games.pick] ? P.games.pick : "runner");
+  function colors() { const cs = getComputedStyle($("#pvStage")); return { fg: cs.color, bg: cs.backgroundColor, acc: cs.getPropertyValue("--t-accent").trim() || "#e8131c", accFg: cs.getPropertyValue("--t-accent-fg").trim() || "#fff" }; }
+  function over() {
+    st = "over"; const best = P.games.best[id()] || 0;
+    if (Math.floor(score) > best) { P.games.best[id()] = Math.floor(score); save(); }
+    const s = $("#pvStage"); s.classList.remove("boom"); void s.offsetWidth; if (!reducedMotion) s.classList.add("boom");
+    burst(W / 2, H / 2, 90, 1.6);
+    overlay(); drawMode();
+  }
+  function overlay() {
+    const o = $("#pvOver"), g = G[id()];
+    o.hidden = st === "run" || !!g.ext;
+    $("#pvTitle").textContent = st === "over" ? "Game over" : st === "paused" ? "Paused" : g.name;
+    $("#pvSub").textContent = st === "over" ? `Score ${Math.floor(score)} · best ${P.games.best[id()] || 0} — ${kbOnly() ? "Space" : "press"} to play again` : st === "paused" ? (kbOnly() ? "Press Esc to carry on" : "Press Esc or hold the dial to carry on") : (kbOnly() ? "Press Space or an arrow key to start" : "Press any key or use the dial to start");
+  }
+  function start() { cur = G[id()].init(); score = 0; st = "run"; overlay(); drawMode(); }
+  function input(e) {
+    if (G[id()].ext) return G[id()].input(cur || (cur = G[id()].init()), e);
+    if (st === "ready") { if (e !== "hold") start(); return; }
+    if (st === "over") { if (e === "single" || e === "double") start(); return; }
+    if (e === "hold") { st = st === "paused" ? "run" : "paused"; return overlay(); }
+    if (st === "paused") { if (e === "single") { st = "run"; overlay(); } return; }
+    G[id()].input(cur, e);
+  }
+  function frame(t) {
+    raf = 0; if (!on) return;
+    const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
+    const c = cv(), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (w && h) {
+      if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const ctx = c.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      if (!cur) cur = G[id()].init();
+      if (st === "run" && !G[id()].ext) { const r = G[id()].step(cur, dt); score += r.score || 0; if (r.dead) over(); }
+      W = w; H = h;
+      const C = colors();
+      G[id()].draw(cur, ctx, w, h, C, t / 1000);
+      drawFx(ctx, dt, C);
+      const sc = $("#pvScore"); if (sc) sc.textContent = Math.floor(score);
+    }
+    if (!document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function active(yes) {
+    on = yes; last = 0;
+    if (!yes && st === "run") { st = "paused"; overlay(); }
+    if (yes) { overlay(); if (!raf) raf = requestAnimationFrame(frame); }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && on && !raf) raf = requestAnimationFrame(frame); if (document.hidden && st === "run") { st = "paused"; overlay(); } });
+  function pick(g) {
+    if (G[g] && !!G[g].ext !== Play.ext()) setTimeout(syncDial); // Any game always needs the dial
+    if (!G[g] || g === id()) return; P.games.pick = g; save(); cur = G[g].init(); st = "ready"; score = 0; overlay(); drawMode(); }
+  const side = () => {
+    const g = G[id()], head = `<div class="panel light"><div class="lbl"><span>Game</span>${dialStatus()}</div>
+        <div class="seg" data-game style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${Object.entries(G).sort((a, b) => !!a[1].ext - !!b[1].ext).map(([k, x]) => `<button class="b" data-v="${k}" ${pressed(k === id())}${x.ext ? ' style="grid-column:span 2"' : ""}>${x.name}</button>`).join("")}</div></div>`;
+    if (g.ext) return head + g.side();
+    return head + `
+      <div class="panel"><div class="stat"><div><div class="n" id="pvScore">${Math.floor(score)}</div><div class="lbl">Score</div></div><div><div class="n">${P.games.best[id()] || 0}</div><div class="lbl">Best</div></div></div></div>
+      <div class="panel light"><div class="lbl"><span>Controls</span></div>
+        ${g.opts ? g.opts() : ""}
+        ${F().dial ? `<div class="seg" data-pinput style="margin-bottom:12px"><button class="b" data-v="dial" ${pressed(!kbOnly())}>Dial + keys</button><button class="b" data-v="keys" ${pressed(kbOnly())}>Keys only</button></div>` : ""}
+        <div class="legend">${[...g.legend, ["hold", "Pause"]].map(([k, d, keys = KEY_LBL[k]]) => `<kbd>${kbOnly() ? keys : DIAL_LBL[k] + " · " + keys}</kbd><span>${d}</span>`).join("")}</div></div>`;
+  };
+  const pause = () => { if (st === "run") { st = "paused"; overlay(); } };
+  const own = key => (G[id()].KEYS || {})[key]; // a game's own keys win over the shared map (Snake: arrows steer)
+  return { G, KEYS, own, pause, input, active, pick, side, burst, overlay, state: () => ({ st, score, cur, id: id(), fx: fx.length }), start, ext: () => !!G[id()].ext };
+})();
+
+/* Lane Runner: three lanes; walls (switch lane), hurdles across the road (jump), beams across the road (duck). */
+Play.G.runner = { name: "Lane Runner",
+  legend: [["turn", "Change lane"], ["single", "Jump"], ["double", "Duck"]],
+  init: () => ({ lane: 1, x: 1, jump: 0, duck: 0, obs: [], gap: 1.2, speed: .42, t: 0, rows: 0 }),
+  input(g, e) {
+    if (e === "left") g.lane = Math.max(0, g.lane - 1);
+    if (e === "right") g.lane = Math.min(2, g.lane + 1);
+    if (e === "single" && !g.jump) { g.jump = .62; g.duck = 0; }
+    if (e === "double" && !g.duck) { g.duck = .62; g.jump = 0; }
+  },
+  step(g, dt) {
+    g.t += dt; g.speed = Math.min(1.25, .42 + g.t * .011);
+    g.jump = Math.max(0, g.jump - dt); g.duck = Math.max(0, g.duck - dt);
+    g.x += (g.lane - g.x) * Math.min(1, dt * 18);
+    g.gap -= dt * g.speed;
+    if (g.gap <= 0) { // a new row; every row leaves a way through
+      g.rows++;
+      const r = Math.random(), kind = g.rows < 3 ? "wall" : r < .22 ? "low" : r < .4 ? "high" : "wall";
+      if (kind === "wall") { const free = Math.floor(Math.random() * 3), two = Math.random() < Math.min(.6, g.t / 60);
+        [0, 1, 2].filter(l => l !== free && (two || l === (free + 1 + Math.floor(Math.random() * 2)) % 3)).forEach(l => g.obs.push({ lane: l, y: -.08, kind })); }
+      else g.obs.push({ lane: -1, y: -.08, kind });
+      g.gap = .55 + Math.random() * .35 - Math.min(.2, g.t / 300);
+    }
+    let dead = false;
+    g.obs.forEach(o => {
+      o.y += dt * g.speed;
+      if (!o.hit && Math.abs(o.y - .82) < .035) {
+        const same = o.lane < 0 || Math.round(g.x) === o.lane;
+        if (same && !(o.kind === "low" && g.jump) && !(o.kind === "high" && g.duck)) dead = true;
+        o.hit = true;
+      }
+    });
+    g.obs = g.obs.filter(o => o.y < 1.1);
+    return { score: dt * g.speed * 60, dead };
+  },
+  draw(g, c, w, h, C, t) {
+    const rw = Math.min(w * .9, h * .62), x0 = (w - rw) / 2, lw = rw / 3, lx = l => x0 + lw * (l + .5), Y = y => y * h;
+    c.fillStyle = C.fg;
+    for (let l = 0; l <= 3; l++) for (let y = (g.t * h * .5) % 22; y < h; y += 22) { c.globalAlpha = l % 3 ? .18 : .35; c.beginPath(); c.arc(x0 + lw * l, y, 1.6, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+    g.obs.forEach(o => {
+      const y = Y(o.y);
+      if (o.kind === "wall") { c.fillStyle = C.fg; c.beginPath(); c.roundRect(lx(o.lane) - lw * .36, y - lw * .22, lw * .72, lw * .44, 10); c.fill(); }
+      else if (o.kind === "low") { c.fillStyle = C.fg; c.globalAlpha = .85; c.fillRect(x0 + 6, y - 5, rw - 12, 10); for (let l = 0; l < 3; l++) c.fillRect(lx(l) - 3, y - 14, 6, 14); c.globalAlpha = 1; }
+      else { c.strokeStyle = C.fg; c.lineWidth = 4; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(x0 + 6, y); c.lineTo(x0 + rw - 6, y); c.stroke(); c.setLineDash([]);
+        c.fillStyle = C.fg; c.globalAlpha = .5; c.font = "10px Space Mono, monospace"; c.textAlign = "center"; c.fillText("DUCK", w / 2, y - 10); c.globalAlpha = 1; }
+    });
+    const px = x0 + lw * (g.x + .5), py = Y(.82), r = lw * .2, up = g.jump ? Math.sin(Math.PI * (1 - g.jump / .62)) : 0;
+    c.fillStyle = C.fg; c.globalAlpha = .18; c.beginPath(); c.ellipse(px, py + r * 1.1, r * (1 - up * .3), r * .3, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = C.acc; c.beginPath(); c.ellipse(px, py - up * r * 1.6, r * (g.duck ? 1.3 : 1) * (1 + up * .25), r * (g.duck ? .55 : 1) * (1 + up * .25), 0, 0, 7); c.fill();
+  } };
+
+/* Dial Snake: the dial steers like a wheel (turn = turn left / right relative to the head). */
+Play.G.snake = { name: "Dial Snake", CW: 24, CH: 16,
+  legend: [["turn", "Steer", "↑ ↓ ← → or W A S D"], ["single", "Boost", "Space"], ["double", "Slow down", "Enter"]],
+  KEYS: { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "west", a: "west", A: "west", ArrowRight: "east", d: "east", D: "east" },
+  SPEED: { slow: ["Slow", 1.4], normal: ["Normal", 1], fast: ["Fast", .7] },
+  opts() { return `<div class="lbl"><span>Speed</span></div><div class="seg" data-speed style="margin-bottom:14px">${Object.entries(this.SPEED).map(([k, [l]]) => `<button class="b" data-v="${k}" ${pressed(P.games.speed === k)}>${l}</button>`).join("")}</div>`; },
+  init() { const g = { body: [[6, 8], [5, 8], [4, 8]], dir: 0, turns: [], t: 0, boost: 0, slow: 0, eaten: 0 }; this.food(g); return g; },
+  food(g) { do { g.f = [Math.floor(Math.random() * this.CW), Math.floor(Math.random() * this.CH)]; } while (g.body.some(([x, y]) => x === g.f[0] && y === g.f[1])); },
+  input(g, e) {
+    // g.turns queues absolute directions (0 E, 1 S, 2 W, 3 N); two quick inputs = a U-turn over two steps
+    const last = g.turns.length ? g.turns[g.turns.length - 1] : g.dir, abs = { east: 0, down: 1, west: 2, up: 3 }[e];
+    if (g.turns.length < 3) {
+      if (e === "left" || e === "right") g.turns.push((last + (e === "left" ? 3 : 1)) % 4); // the dial turns relative to the head
+      else if (abs !== undefined && abs !== last && abs !== (last + 2) % 4) g.turns.push(abs); // keys point; never straight back
+    }
+    if (e === "single") { g.boost = 1.2; g.slow = 0; }
+    if (e === "double") { g.slow = 2; g.boost = 0; }
+  },
+  step(g, dt) {
+    g.boost = Math.max(0, g.boost - dt); g.slow = Math.max(0, g.slow - dt);
+    const every = Math.max(.06, .16 - g.eaten * .003) * (g.boost ? .5 : g.slow ? 1.7 : 1) * (this.SPEED[P.games.speed] || this.SPEED.normal)[1];
+    g.t += dt; if (g.t < every) return { score: 0 };
+    g.t = 0;
+    if (g.turns.length) g.dir = g.turns.shift();
+    const [hx, hy] = g.body[0], [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][g.dir], nx = hx + dx, ny = hy + dy;
+    if (nx < 0 || ny < 0 || nx >= this.CW || ny >= this.CH || g.body.slice(0, -1).some(([x, y]) => x === nx && y === ny)) return { dead: true };
+    g.body.unshift([nx, ny]);
+    if (nx === g.f[0] && ny === g.f[1]) { g.eaten++; g.ate = [nx, ny]; this.food(g); return { score: 10 + (g.boost ? 5 : 0) }; }
+    g.body.pop();
+    return { score: 0 };
+  },
+  draw(g, c, w, h, C) {
+    const cs = Math.floor(Math.min((w - 20) / this.CW, (h - 20) / this.CH)), x0 = (w - cs * this.CW) / 2, y0 = (h - cs * this.CH) / 2, cx = x => x0 + (x + .5) * cs, cy = y => y0 + (y + .5) * cs;
+    c.strokeStyle = C.fg; c.globalAlpha = .22; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x0 - 4, y0 - 4, cs * this.CW + 8, cs * this.CH + 8, 12); c.stroke();
+    c.fillStyle = C.fg; c.globalAlpha = .1;
+    for (let y = 0; y < this.CH; y++) for (let x = 0; x < this.CW; x++) { c.beginPath(); c.arc(cx(x), cy(y), 1.3, 0, 7); c.fill(); }
+    if (g.ate) { Play.burst(cx(g.ate[0]), cy(g.ate[1]), 16, .7); g.ate = null; }
+    c.globalAlpha = 1; c.fillStyle = C.acc; c.beginPath(); c.arc(cx(g.f[0]), cy(g.f[1]), cs * .36, 0, 7); c.fill();
+    c.fillStyle = C.fg;
+    g.body.forEach(([x, y], i) => { c.globalAlpha = i ? Math.max(.35, 1 - i / (g.body.length + 6)) : 1; c.beginPath(); c.roundRect(x0 + x * cs + 1.5, y0 + y * cs + 1.5, cs - 3, cs - 3, cs * (i ? .25 : .4)); c.fill(); });
+    if (g.boost || g.slow) { c.globalAlpha = .55; c.font = "10px Space Mono, monospace"; c.textAlign = "left"; c.fillText(g.boost ? "BOOST" : "SLOW", x0, y0 - 12); }
+    c.globalAlpha = 1;
+  } };
+
+/* Dial 2048: four swipes from five inputs: turn = left / right, press = up, double press = down. */
+Play.G.g2048 = { name: "Dial 2048",
+  legend: [["turn", "Slide left / right"], ["single", "Slide up"], ["double", "Slide down"]],
+  init() { const g = { b: Array.from({ length: 4 }, () => Array(4).fill(0)), gained: 0, pop: {}, merged: [] }; this.add(g); this.add(g); return g; },
+  add(g) { const free = []; g.b.forEach((r, y) => r.forEach((v, x) => v || free.push([x, y]))); if (!free.length) return;
+    const [x, y] = free[Math.floor(Math.random() * free.length)]; g.b[y][x] = Math.random() < .9 ? 2 : 4; g.pop[x + "," + y] = performance.now(); },
+  // slide one line toward index 0 -> [line, points, merged indices]
+  slide(row) { const v = row.filter(Boolean), out = [], m = []; let pts = 0;
+    for (let i = 0; i < v.length; i++) { if (v[i] === v[i + 1]) { out.push(v[i] * 2); pts += v[i] * 2; m.push(out.length - 1); i++; } else out.push(v[i]); }
+    while (out.length < 4) out.push(0); return [out, pts, m]; },
+  move(g, dir) { // left / right / up / down
+    let moved = false; g.merged = [];
+    for (let k = 0; k < 4; k++) {
+      const idx = [0, 1, 2, 3].map(i => dir === "left" ? [i, k] : dir === "right" ? [3 - i, k] : dir === "up" ? [k, i] : [k, 3 - i]);
+      const [row, pts, m] = this.slide(idx.map(([x, y]) => g.b[y][x]));
+      idx.forEach(([x, y], i) => { if (g.b[y][x] !== row[i]) moved = true; g.b[y][x] = row[i]; });
+      g.gained += pts; m.forEach(i => { g.merged.push(idx[i]); g.pop[idx[i].join()] = performance.now(); });
+    }
+    if (moved) this.add(g);
+    return moved;
+  },
+  stuck(g) { return g.b.every((r, y) => r.every((v, x) => v && v !== r[x + 1] && v !== (g.b[y + 1] || [])[x])); },
+  input(g, e) { const d = { left: "left", right: "right", single: "up", double: "down" }[e]; if (d) this.move(g, d); },
+  step(g) { const s = g.gained; g.gained = 0; return { score: s, dead: this.stuck(g) }; },
+  draw(g, c, w, h, C) {
+    const sz = Math.min(w, h) - 40, cs = sz / 4, x0 = (w - sz) / 2, y0 = (h - sz) / 2, now = performance.now();
+    if (g.merged.length) { g.merged.forEach(([x, y]) => Play.burst(x0 + (x + .5) * cs, y0 + (y + .5) * cs, g.b[y][x] >= 128 ? 14 : 6, .6)); g.merged = []; }
+    g.b.forEach((r, y) => r.forEach((v, x) => {
+      const p = Math.max(0, 1 - (now - (g.pop[x + "," + y] || -1e9)) / 180), s = cs - 10, k = 1 + (v ? p * .12 : 0);
+      const px = x0 + x * cs + 5 + s * (1 - k) / 2, py = y0 + y * cs + 5 + s * (1 - k) / 2, lv = v ? Math.log2(v) : 0;
+      const hot = v >= 2048 || (v >= 128 && lv % 2); c.globalAlpha = v ? (hot ? 1 : Math.min(1, .16 + lv * .08)) : .07; c.fillStyle = hot ? C.acc : C.fg;
+      c.beginPath(); c.roundRect(px, py, s * k, s * k, cs * .16); c.fill();
+      if (v) { c.globalAlpha = 1; c.fillStyle = hot ? C.accFg : lv > 5 ? C.bg : C.fg; c.font = `900 ${Math.round(cs * (v < 100 ? .38 : v < 1000 ? .3 : .24))}px Doto, Space Mono, monospace`;
+        c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(v, px + s * k / 2, py + s * k / 2 + 2); c.textBaseline = "alphabetic"; }
+    }));
+    c.globalAlpha = 1;
+  } };
+
+/* Any game: the dial becomes key presses for the window in front (keys.py, SendInput). Browser Subway Surfers,
+   Temple Run clones, emulators, YouTube, slides... BudsDesk only has to stay in Play mode (it can be behind the game). */
+const DIAL_INS = [["left", "◀ Turn left"], ["right", "▶ Turn right"], ["single", "● Press"], ["double", "●● Double press"], ["hold", "━ Hold"]];
+const KEY_PRESETS = {
+  runner: ["Lane runners (Subway Surfers, Temple Run)", { left: "Left", right: "Right", single: "Up", double: "Down", hold: "Space" }],
+  wasd: ["WASD games", { left: "A", right: "D", single: "W", double: "S", hold: "Space" }],
+  tetris: ["Tetris-style", { left: "Left", right: "Right", single: "Up", double: "Space", hold: "Esc" }],
+  video: ["Slides & video (YouTube, PowerPoint)", { left: "Left", right: "Right", single: "Space", double: "F", hold: "Esc" }],
+};
+const keyMap = () => { const k = P.games.keys; return k.preset === "custom" ? k.map : KEY_PRESETS[k.preset][1]; };
+Play.G.keys = { name: "Any game (sends keys)", ext: true,
+  init: () => ({ flash: {} }),
+  input(g, e) {
+    const k = keyMap()[e]; if (!k) return;
+    g.flash[e] = performance.now();
+    if (META.keys && META.keys.length) api().send_key(k);
+  },
+  side() {
+    const k = P.games.keys, m = keyMap(), names = META.keys || [];
+    return `<div class="panel light"><div class="lbl"><span>Key map</span></div>
+        <select class="sc-sel" data-kpreset style="width:100%;margin-bottom:10px">${Object.entries(KEY_PRESETS).map(([id, [n]]) => `<option value="${id}" ${k.preset === id ? "selected" : ""}>${n}</option>`).join("")}
+          <option value="custom" ${k.preset === "custom" ? "selected" : ""}>Custom</option></select>
+        <div class="legend">${DIAL_INS.map(([e, l]) => `<kbd>${l}</kbd><select class="sc-sel" data-kin="${e}">${names.map(n => `<option ${m[e] === n ? "selected" : ""}>${n}</option>`).join("") || `<option>${esc(m[e])}</option>`}</select>`).join("")}</div></div>
+      <div class="panel"><div class="lbl"><span>How to</span></div><p style="font-size:13px;line-height:1.5">${names.length
+        ? "Keep BudsDesk in Play, then click into your game (a browser tab, an emulator, a video) so it's in front. The dial now types the keys above."
+        : "Sending keys works on Windows only for now."}</p>
+        <p class="empty" style="margin-top:8px">Games running as administrator can't receive these keys unless BudsDesk runs as administrator too.</p></div>`;
+  },
+  draw(g, c, w, h, C) {
+    const m = keyMap(), now = performance.now(), n = DIAL_INS.length, bw = Math.min(150, (w - 40) / n - 12), x0 = (w - n * (bw + 12) + 12) / 2, y = h / 2 - bw / 2;
+    c.textAlign = "center"; c.fillStyle = C.fg; c.globalAlpha = .55; c.font = "11px Space Mono, monospace";
+    c.fillText("SWITCH TO YOUR GAME · THE DIAL SENDS THESE KEYS", w / 2, y - 28);
+    DIAL_INS.forEach(([e, l], i) => {
+      const x = x0 + i * (bw + 12), hot = Math.max(0, 1 - (now - (g.flash[e] || -1e9)) / 400);
+      c.globalAlpha = .1 + hot * .9; c.fillStyle = hot ? C.acc : C.fg; c.beginPath(); c.roundRect(x, y, bw, bw, 18); c.fill();
+      c.globalAlpha = 1; c.fillStyle = C.fg; c.font = `900 ${Math.round(bw * .24)}px Doto, Space Mono, monospace`; c.fillText(m[e] || "—", x + bw / 2, y + bw * .58);
+      c.globalAlpha = .6; c.font = "10px Space Mono, monospace"; c.fillText(l.toUpperCase(), x + bw / 2, y + bw + 18);
+    });
+    c.globalAlpha = 1;
+  } };
+
+/* Auto mode: switch modes by the app in front (fgapp.py pushes fgApp({exe, title}) when it changes; BudsDesk's own
+   window never counts). First matching rule wins; when none matches, go back to the mode auto took over from. */
+const MODE_LBL = { dash: "Dashboard", focus: "Focus", play: "Play" };
+const AUTO = { by: null, prev: null };
+let FG = null;
+const AUTO_RULES = () => [
+  ...["Code.exe", "devenv.exe", "WINWORD.EXE", "idea64.exe"].map(match => ({ match, mode: "focus", preset: "runner" })),
+  { match: "Subway Surfers", mode: "play", preset: "runner" }, { match: "Temple Run", mode: "play", preset: "runner" },
+  { match: "POWERPNT.EXE", mode: "play", preset: "video" }];
+const BROWSERS = /^(chrome|msedge|firefox|brave|opera|vivaldi|arc)\.exe$/i;
+const ruleFits = (r, a) => { const m = r.match.trim().toLowerCase(); return !!m && (a.exe.toLowerCase() === m || a.title.toLowerCase().includes(m)); };
+// a browser is identified by its tab: use the page's name ("Subway Surfers - Play on Poki - Google Chrome" -> "Subway Surfers")
+const ruleMatchFor = a => BROWSERS.test(a.exe) ? (a.title.split(/ [-–—|] /)[0] || a.title).trim().slice(0, 40) : a.exe;
+function autoApply() {
+  if (!P || !P.auto.on || !FG) return;
+  const r = P.auto.rules.find(x => ruleFits(x, FG));
+  if (r && r !== AUTO.by) {
+    if (!AUTO.by) AUTO.prev = P.mode;
+    AUTO.by = r;
+    if (r.mode === "play") { Play.pick("keys"); if (P.games.keys.preset !== r.preset) { P.games.keys.preset = r.preset; save(); } }
+    setMode(r.mode, true, true); drawMode();
+  } else if (!r && AUTO.by) {
+    const back = AUTO.prev || "dash";
+    AUTO.by = AUTO.prev = null;
+    setMode(back, true, true);
+  }
+}
+window.fgApp = a => {
+  if (!a || typeof a.exe !== "string") return;
+  FG = { exe: a.exe, title: String(a.title || "") };
+  autoApply();
+  if (document.body.classList.contains("aopen")) drawAuto();
+};
+function drawAuto() {
+  const body = $("#autoBody"); if (!body || !P) return;
+  if (body.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return; // don't redraw under typing
+  const A = P.auto, ok = !!(META && META.foreground);
+  body.innerHTML = `<div class="opt"><div class="lbl">Switch modes by the app in front</div><div class="seg" data-auto-on>
+      <button class="b" data-v="1" ${pressed(A.on)} ${ok ? "" : "disabled"}>On</button><button class="b" data-v="0" ${pressed(!A.on)}>Off</button></div>
+      ${ok ? "" : `<p class="empty" style="margin-top:8px">Auto mode works on Windows for now.</p>`}</div>
+    <div class="opt"><div class="lbl">In front now</div>${FG ? `<div class="sc-row"><span class="nm2"><b>${esc(FG.exe)}</b> · ${esc(FG.title)}</span></div>
+      <button class="b" data-auto-add style="width:100%">+ Add a rule for “${esc(ruleMatchFor(FG))}”</button>` : `<p class="empty">Switch to another app and back to see it here.</p>`}</div>
+    <div class="opt"><div class="lbl">Rules · first match wins</div>
+      ${A.rules.map((r, i) => `<div class="sc-line" data-rule="${i}"><input class="sc-in" data-rk="match" value="${esc(r.match)}" placeholder="App.exe or words in the title" spellcheck="false" aria-label="App or title">
+        <select class="sc-sel" data-rk="mode" style="width:104px;flex:none" aria-label="Mode">${Object.entries(MODE_LBL).map(([m, l]) => `<option value="${m}" ${r.mode === m ? "selected" : ""}>${l}</option>`).join("")}</select>
+        <button class="b" data-rdel aria-label="Remove rule">✕</button></div>
+        ${r.mode === "play" ? `<div class="sc-line" data-rule="${i}" style="margin:-2px 0 10px 14px"><span class="lbl" style="flex:none;margin:0">Keys</span>
+          <select class="sc-sel" data-rk="preset" style="flex:1" aria-label="Key map">${Object.entries(KEY_PRESETS).map(([k, [n]]) => `<option value="${k}" ${r.preset === k ? "selected" : ""}>${n}</option>`).join("")}</select></div>` : ""}`).join("")
+        || `<p class="empty">No rules yet.</p>`}
+      <button class="b" data-auto-new style="width:100%;margin-top:6px">+ Empty rule</button></div>
+    <p class="empty">A match is an app's file name (Code.exe) or words in its window title, which is how browser games are found.
+      Focus rules open the Focus view. Play rules open Play → Any game with that key map, so the dial controls the game in front.
+      When no rule matches, BudsDesk goes back to the mode you had. Switching modes yourself always wins.</p>`;
+}
+const toggleAuto = open => { document.body.classList.toggle("aopen", open); if (open) { api().fg_app().then(a => { if (a && !FG) window.fgApp(a); drawAuto(); }); drawAuto(); } };
+
+/* Dial Tetris: 10×20, turn = move, press = rotate, double press = hard drop. */
+Play.G.tetris = { name: "Dial Tetris",
+  legend: [["turn", "Move"], ["single", "Rotate"], ["double", "Hard drop"]],
+  P: { I: [[0, 1], [1, 1], [2, 1], [3, 1]], O: [[1, 0], [2, 0], [1, 1], [2, 1]], T: [[1, 0], [0, 1], [1, 1], [2, 1]], S: [[1, 0], [2, 0], [0, 1], [1, 1]],
+       Z: [[0, 0], [1, 0], [1, 1], [2, 1]], J: [[0, 0], [0, 1], [1, 1], [2, 1]], L: [[2, 0], [0, 1], [1, 1], [2, 1]] },
+  bag(g) { if (!g.bag.length) g.bag = Object.keys(this.P).sort(() => Math.random() - .5); return g.bag.pop(); },
+  spawn(g) { const k = g.next || this.bag(g); g.next = this.bag(g); g.p = { k, c: this.P[k].map(([x, y]) => [x, y]), x: 3, y: 0 }; return this.fits(g, g.p.c, 3, 0); },
+  init() { const g = { b: Array.from({ length: 20 }, () => Array(10).fill(0)), bag: [], drop: 0, lines: 0, gained: 0 }; this.spawn(g); return g; },
+  fits: (g, cells, x, y) => cells.every(([cx, cy]) => { const X = cx + x, Yy = cy + y; return X >= 0 && X < 10 && Yy < 20 && (Yy < 0 || !g.b[Yy][X]); }),
+  lock(g) {
+    g.p.c.forEach(([cx, cy]) => { if (cy + g.p.y >= 0) g.b[cy + g.p.y][cx + g.p.x] = 1; });
+    const full = g.b.filter(r => r.every(Boolean)).length;
+    if (full) { g.cleared = g.b.map((r, i) => r.every(Boolean) ? i : -1).filter(i => i >= 0); g.b = g.b.filter(r => !r.every(Boolean)); while (g.b.length < 20) g.b.unshift(Array(10).fill(0)); g.gained += [0, 100, 300, 500, 800][full] * (1 + Math.floor(g.lines / 10)); g.lines += full; }
+    g.dead = !this.spawn(g);
+  },
+  input(g, e) {
+    const p = g.p;
+    if (e === "left" || e === "right") { const d = e === "left" ? -1 : 1; if (this.fits(g, p.c, p.x + d, p.y)) p.x += d; }
+    if (e === "single" && p.k !== "O") { // rotate clockwise around the piece's 3×3 (I: 4×4) box, with small wall kicks
+      const n = p.k === "I" ? 3 : 2, r = p.c.map(([x, y]) => [n - y, x]);
+      for (const k of [0, -1, 1, -2, 2]) if (this.fits(g, r, p.x + k, p.y)) { p.c = r; p.x += k; break; }
+    }
+    if (e === "double") { let d = 0; while (this.fits(g, p.c, p.x, p.y + 1)) { p.y++; d++; } g.gained += d * 2; this.lock(g); }
+  },
+  step(g, dt) {
+    g.drop += dt;
+    if (g.drop > Math.max(.08, .8 - Math.floor(g.lines / 10) * .07)) {
+      g.drop = 0;
+      if (this.fits(g, g.p.c, g.p.x, g.p.y + 1)) g.p.y++; else this.lock(g);
+    }
+    const s = g.gained; g.gained = 0;
+    return { score: s, dead: g.dead };
+  },
+  draw(g, c, w, h, C) {
+    const cs = Math.floor(Math.min((h - 10) / 20, (w - 20) / 15)), bw = cs * 10, x0 = Math.floor((w - bw - cs * 4.5) / 2), y0 = Math.floor((h - cs * 20) / 2);
+    const cell = (x, y, a) => { c.globalAlpha = a; c.beginPath(); c.roundRect(x0 + x * cs + 1.5, y0 + y * cs + 1.5, cs - 3, cs - 3, cs * .22); c.fill(); };
+    c.strokeStyle = C.fg; c.globalAlpha = .22; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x0 - 4, y0 - 4, bw + 8, cs * 20 + 8, 10); c.stroke();
+    if (g.cleared) { const big = g.cleared.length === 4; g.cleared.forEach(r => { for (let x = 0; x < 10; x += 2) Play.burst(x0 + (x + 1) * cs, y0 + (r + .5) * cs, big ? 10 : 4, big ? 1.4 : .8); }); g.cleared = null; }
+    c.fillStyle = C.fg;
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 10; x++) { if (g.b[y][x]) cell(x, y, .9); else { c.globalAlpha = .12; c.beginPath(); c.arc(x0 + (x + .5) * cs, y0 + (y + .5) * cs, 1.4, 0, 7); c.fill(); } }
+    let gy = g.p.y; while (this.fits(g, g.p.c, g.p.x, gy + 1)) gy++;
+    g.p.c.forEach(([x, y]) => cell(x + g.p.x, y + gy, .16));
+    c.fillStyle = C.acc; g.p.c.forEach(([x, y]) => y + g.p.y >= 0 && cell(x + g.p.x, y + g.p.y, 1));
+    c.globalAlpha = .55; c.fillStyle = C.fg; c.font = "10px Space Mono, monospace"; c.textAlign = "left"; c.fillText("NEXT", x0 + bw + cs * .8, y0 + 10);
+    c.fillText(`LINES ${g.lines}`, x0 + bw + cs * .8, y0 + cs * 4.6);
+    const nx = x0 + bw + cs * .8, ny = y0 + cs * .9, sc = cs * .7;
+    c.fillStyle = C.acc; c.globalAlpha = .9; this.P[g.next].forEach(([x, y]) => { c.beginPath(); c.roundRect(nx + x * sc, ny + y * sc, sc - 2, sc - 2, sc * .22); c.fill(); });
+    c.globalAlpha = 1;
+  } };
+
+/* ── Widget library: every tile, grouped; add / remove = the same `hidden` flag Edit mode's ✕ sets ── */
+const LIB_CATS = ["Device", "Sound", "Media", "Productivity"];
+Object.entries({
+  hero: ["Device", "Which device is connected and which buds are in"], battery: ["Device", "Battery for each bud and the case"],
+  info: ["Device", "Firmware version"], find: ["Device", "Ring a lost bud"],
+  anc: ["Sound", "Noise cancelling, transparency and ANC levels"], qanc: ["Sound", "One-tap ANC on / off"], qtrans: ["Sound", "One-tap transparency"],
+  qlag: ["Sound", "One-tap low lag mode for games and video"], qinear: ["Sound", "Pause when you take a bud out"],
+  sound: ["Sound", "EQ presets and a custom 3-band EQ"], bass: ["Sound", "Ultra Bass on / off and its level"],
+  dial: ["Sound", "Case Smart Dial actions + system volume"], gestures: ["Sound", "What each tap and hold does"],
+  media: ["Media", "An image, slideshow or muted looping video"], waves: ["Media", "Live waves that follow whatever is playing"],
+  np: ["Media", "Now playing, with play / pause / skip"],
+  focus: ["Productivity", "Pomodoro timer that can turn on ANC"], deck: ["Productivity", "One-press scenes: apps, playlists, ANC"],
+}).forEach(([id, [cat, desc]]) => TILES[id] && Object.assign(TILES[id], { cat, desc }));
+const unsupported = id => !!(TILES[id].needs && S && S.model && !TILES[id].needs(F()));
+function drawLibrary() {
+  $("#libBody").innerHTML = LIB_CATS.map(cat => {
+    const ids = Object.keys(TILES).filter(id => (TILES[id].cat || "Device") === cat);
+    return `<div class="lbl lib-cat"><span>${cat}</span><span>${ids.filter(id => shown(id)).length}/${ids.length}</span></div>` + ids.map(id => {
+      const T = TILES[id], on = !tp(id).hidden, no = unsupported(id);
+      return `<div class="lib-row ${on && !no ? "on" : ""} ${no ? "off" : ""}" data-lib="${id}"><div class="tx"><div class="nm2">${esc(T.name)}<small>${T.w}×${T.h}</small></div>
+        <div class="ds">${no ? `Not supported by ${esc(modelName())}` : esc(T.desc || "")}</div></div>
+        ${on ? `<button class="b" data-libv="hide" aria-label="Remove ${esc(T.name)}">Remove</button>` : `<button class="b red" aria-pressed="true" data-libv="show" ${no ? "disabled" : ""} aria-label="Add ${esc(T.name)}">Add</button>`}</div>`;
+    }).join("");
+  }).join("");
+}
+const toggleLibrary = open => { document.body.classList.toggle("lopen", open); if (open) drawLibrary(); };
+// merge saved / imported prefs onto the defaults and drop anything this version doesn't know
+function normPrefs(p) {
+  p = p && typeof p === "object" ? p : {};
+  const out = { ...DEFAULT_PREFS(), ...p };
+  if (!["light", "dark", "blob", "blobc"].includes(out.theme)) out.theme = "dark"; // e.g. the removed "retro" theme
+  if (!BTN[out.btnSize]) out.btnSize = "m";
+  if (!BTN_R[out.btnShape]) out.btnShape = "pill";
+  for (const [k, lo, hi] of [["radius", 4, 48], ["gap", 4, 28], ["cell", 110, 220]]) out[k] = Math.max(lo, Math.min(hi, +out[k] || DEFAULT_PREFS()[k]));
+  out.tiles = Object.fromEntries(Object.entries(out.tiles && typeof out.tiles === "object" ? out.tiles : {}).filter(([id, t]) => TILES[id] && t && typeof t === "object"));
+  const order = (Array.isArray(out.order) ? out.order : []).filter((id, i, a) => TILES[id] && a.indexOf(id) === i);
+  // tiles added in an update land right after the hero (where people look), not at the bottom of an old layout
+  order.splice(Math.max(0, order.indexOf("hero") + 1), 0, ...Object.keys(TILES).filter(id => !order.includes(id)));
+  out.order = order;
+  if (!["dash", "focus", "play"].includes(out.mode)) out.mode = "dash";
+  if (out.beat !== "on") out.beat = "off";
+  const au = out.auto && typeof out.auto === "object" ? out.auto : {};
+  out.auto = { on: !!au.on, rules: (Array.isArray(au.rules) ? au.rules : AUTO_RULES()).filter(r => r && typeof r === "object" && typeof r.match === "string").slice(0, 30)
+    .map(r => ({ match: r.match.slice(0, 60), mode: MODE_LBL[r.mode] ? r.mode : "focus", preset: KEY_PRESETS[r.preset] ? r.preset : "runner" })) };
+  out.dialFocus = !!out.dialFocus; // defaults already merged in: missing = true
+  const gm = out.games && typeof out.games === "object" ? out.games : {}, best = gm.best && typeof gm.best === "object" ? gm.best : {};
+  const km = gm.keys && typeof gm.keys === "object" ? gm.keys : {}, preset = KEY_PRESETS[km.preset] || km.preset === "custom" ? km.preset : "runner";
+  const kmap = Object.fromEntries(DIAL_INS.map(([e]) => [e, typeof (km.map || {})[e] === "string" ? km.map[e].slice(0, 12) : KEY_PRESETS.runner[1][e]]));
+  out.games = { input: gm.input === "keys" ? "keys" : "dial", speed: ["slow", "fast"].includes(gm.speed) ? gm.speed : "normal", keys: { preset, map: kmap }, pick: typeof gm.pick === "string" ? gm.pick : "runner", best: Object.fromEntries(Object.entries(best).filter(([, v]) => Number.isFinite(v)).map(([k, v]) => [k, Math.max(0, Math.floor(v))])) };
+  return out;
+}
+function exportablePrefs() { // the media tile's own files live in this computer's prefs folder: leave them out
+  const p = JSON.parse(JSON.stringify(P)), c = p.tiles.media && p.tiles.media.cfg;
+  if (c && c.items) for (const k in c.items) if (Array.isArray(c.items[k])) c.items[k] = c.items[k].filter(u => !String(u).startsWith("/media/"));
+  return p;
+}
+
 /* ── prefs ── */
-const DEFAULT_PREFS = () => ({ order: Object.keys(TILES), tiles: {}, theme: "light", btnSize: "m", btnShape: "pill", radius: 30, gap: 12, cell: 150 });
+const DEFAULT_PREFS = () => ({ order: Object.keys(TILES), tiles: {}, theme: "light", btnSize: "m", btnShape: "pill", radius: 30, gap: 12, cell: 150,
+  beat: "off", mode: "dash", dialFocus: true, auto: { on: false, rules: AUTO_RULES() }, games: { pick: "runner", input: "dial", best: {}, keys: { preset: "runner", map: {} } } });
 const BTN = { s: [32, 11, 12], m: [40, 12, 16], l: [48, 13, 20], xl: [58, 14, 24] };
 const BTN_R = { pill: "999px", soft: "12px", square: "4px" };
 const tp = id => ({ w: TILES[id].w, h: TILES[id].h, c: TILES[id].c, s: TILES[id].s, hidden: false, ...(P.tiles[id] || {}) });
@@ -947,18 +1842,21 @@ function applyPrefs() {
     if (el.tagName === "INPUT") el.value = P[el.dataset.pref];
     else el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === P[el.dataset.pref])));
   });
+  document.body.classList.toggle("beat", P.beat === "on");
+  Waves.kick();
   $("#vRadius").textContent = P.radius + "px"; $("#vGap").textContent = P.gap + "px"; $("#vCell").textContent = P.cell + "px";
-  const hidden = P.order.filter(id => tp(id).hidden);
-  $("#hiddenList").innerHTML = hidden.length ? hidden.map(id => `<button class="b" data-show="${id}">+ ${TILES[id].name}</button>`).join("") : `<span class="empty">None</span>`;
 }
 
 /* ── grid build + render ── */
 let firstBuild = true;
 const isCells = () => P.theme.startsWith("blob");
 function cellsLayout(animate) {
-  if (!isCells()) return;
+  if (!isCells()) return $("#grid").style.removeProperty("height");
   const items = P.order.filter(shown).map(id => { const t = tp(id); return { id, weight: t.w * t.h, shape: t.s }; });
-  Cells.layout($("#grid"), items, { gap: Math.max(6, P.gap), radius: P.radius }, animate);
+  const g = $("#grid"), top = g.getBoundingClientRect().top + scrollY, cell = P.cell * .85; // .85 keeps the 1060px window's look; tune if cells feel cramped
+  const need = items.reduce((a, it) => a + it.weight, 0) * cell * cell / Math.max(1, g.clientWidth);
+  g.style.height = Math.round(Math.max(360, innerHeight - top - 18, need)) + "px";
+  Cells.layout(g, items, { gap: Math.max(6, P.gap), radius: P.radius }, animate);
 }
 // View Transitions morph every tile between old and new layout/theme (tiles carry view-transition-name)
 function vt(fn) {
@@ -977,7 +1875,7 @@ function build(animateCells) {
     const t = tp(id);
     return `<div class="tile w${t.w} h${t.h} c-${t.c} s-${t.s} ${TILES[id].quick ? "quick" : ""} ${id}" data-id="${id}" style="--i:${i};--pal:var(--p${i % 7});view-transition-name:t-${id}" ${TILES[id].act ? `data-act="${TILES[id].act}" role="button" tabindex="0"` : ""}>
       <div class="body" style="display:contents"></div>
-      <div class="ed"><span class="nm">${TILES[id].name}</span><button data-ed="size" title="Size">${t.w}×${t.h}</button><button data-ed="shape" title="Shape">${t.s}</button><button data-ed="color" title="Color">●</button><button data-ed="hide" title="Hide">✕</button></div></div>`;
+      <div class="ed"><span class="nm">${TILES[id].name}</span><button data-ed="size" title="Size">${t.w}×${t.h}</button><button data-ed="shape" title="Shape">${t.s}</button><button data-ed="color" title="Color" aria-label="Color">●</button><button data-ed="hide" title="Hide" aria-label="Hide ${TILES[id].name}">✕</button></div></div>`;
   }).join("");
   document.querySelectorAll(".tile").forEach(el => { el.draggable = document.body.classList.contains("editing"); });
   const g = $("#grid");
@@ -1032,21 +1930,24 @@ function renderAll() {
   });
 }
 
+const STATUS_LBL = { connected: "connected", connecting: "connecting", disconnected: "offline", unavailable: "busy", nodevice: "no device" };
+const statusLbl = () => STATUS_LBL[S && S.status] || (S && S.status) || "offline";
 function render(state) {
   if (!META || !P) return;
   S = state;
-  if ((S.model && S.model.base) !== builtFor) { applyPrefs(); rebuild(); } // other model -> other tiles
-  const st = $("#status"); st.dataset.s = S.status; st.querySelector("span").textContent = S.status === "unavailable" ? "busy" : S.status;
+  if ((S.model && S.model.base) !== builtFor) { applyPrefs(); rebuild(); if (document.body.classList.contains("lopen")) drawLibrary(); } // other model -> other tiles
+  const st = $("#status"); st.dataset.s = S.status; st.querySelector("span").textContent = statusLbl();
   $("#notice").style.display = S.status === "unavailable" ? "block" : "none";
   $("#noDev").style.display = S.status === "nodevice" ? "block" : "none";
-  $("#meta").textContent = S.status === "connected" ? `FW ${S.firmware} · CONNECTED` : `[${S.status.toUpperCase()}]`;
+  $("#meta").textContent = S.status === "connected" ? `FW ${S.firmware} · CONNECTED` : `[${statusLbl().toUpperCase()}]`;
   renderAll();
+  if (wantDial()) Dial.check(); else drawMode(); // buds (re)connected -> arm the dial; status line in the mode views
 }
 
 /* ── microinteractions ── */
 let ringing = null, ringT;
 // Write confirmation: an inline [SAVED] chip (Nothing) or a "Saved" pill (Cells).
-const WORDS = { saved: ["[SAVED]", "Saved"], ring: ["[RINGING]", "Ringing"], stop: ["[STOPPED]", "Stopped"], reset: ["[RESET]", "Reset"] };
+const WORDS = { saved: ["[SAVED]", "Saved"], ring: ["[RINGING]", "Ringing"], stop: ["[STOPPED]", "Stopped"], reset: ["[RESET]", "Reset"], ran: ["[RAN]", "Done"], added: ["[ADDED]", "Added"] };
 const word = k => WORDS[k][isCells() ? 1 : 0];
 function stamp(tile, txt) {
   if (!tile) return;
@@ -1107,12 +2008,8 @@ async function init() {
   if (META.audio) api().volume().then(v => v && volTick(v.v, v.m));
   if (META.nowplaying) api().now_playing().then(npTick);
   api().focus_state().then(focusTick);
-  P = { ...DEFAULT_PREFS(), ...(P || {}) };
-  if (!["light", "dark", "blob", "blobc"].includes(P.theme)) P.theme = "dark"; // e.g. the removed "retro" theme
-  // tiles added in an update land right after the hero (where people look), not at the bottom of an old layout
-  const fresh = Object.keys(TILES).filter(id => !P.order.includes(id));
-  P.order = P.order.filter(id => TILES[id]);
-  P.order.splice(Math.max(0, P.order.indexOf("hero") + 1), 0, ...fresh);
+  SCN = await api().scenes() || SCN;
+  P = normPrefs(P);
   applyPrefs(); build();
   loadDevices();
   $("#devPick").onchange = async e => { if (e.target.value === "?") return loadDevices(); render(await api().select(e.target.value)); loadDevices(); };
@@ -1130,7 +2027,10 @@ async function init() {
     }
     if (e.target.closest("[data-media-cfg]")) return toggleMedia(true);
     if (e.target.closest("[data-focus-cfg]")) return toggleFocus(true);
+    if (e.target.closest("[data-scenes-cfg]")) return toggleScenes(true);
     if (document.body.classList.contains("editing")) return;
+    const scb = e.target.closest("[data-scene]"); // scenes run without buds too
+    if (scb) return runScene(scb.dataset.scene);
     const npb = e.target.closest("[data-np]"); // works without buds connected
     if (npb) return npCmd(npb.dataset.np);
     const fob = e.target.closest("[data-focus]"); // the timer works without buds too
@@ -1199,6 +2099,54 @@ async function init() {
     $("#vF" + k).textContent = e.target.value + FO_UNITS[k];
     clearTimeout(fT); fT = setTimeout(() => api().focus_cfg({ [k]: +e.target.value }).then(focusTick), 150);
   });
+  $("#fScene").onchange = e => api().focus_cfg({ scene: e.target.value }).then(focusTick);
+  // ── scenes (#8): Shortcuts sheet + palette
+  $("#scrim").addEventListener("click", () => toggleScenes(false));
+  $("#closeScenes").onclick = () => toggleScenes(false);
+  $("#openScenes").onclick = () => { document.body.classList.remove("open"); toggleScenes(true); };
+  document.addEventListener("keydown", e => {
+    if (recKey(e)) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); return togglePal($("#palette").hidden); }
+    if (e.key === "Escape") { if (!$("#palette").hidden) { e.stopImmediatePropagation(); return togglePal(false); } toggleScenes(false); }
+    if (e.key === "Tab" && !$("#palette").hidden) { e.preventDefault(); $("#palQ").focus(); } // modal: focus stays in the palette
+  }, true);
+  $("#palQ").addEventListener("input", () => { palSel = 0; drawPal(); });
+  $("#palQ").addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); palSel = (palSel + (e.key === "ArrowDown" ? 1 : -1) + palRes.length) % Math.max(1, palRes.length); drawPal(); }
+    if (e.key === "Enter") { e.preventDefault(); palRun(palSel); }
+  });
+  $("#palList").addEventListener("click", e => { const it = e.target.closest("[data-pal]"); if (it) palRun(+it.dataset.pal); });
+  $("#palette").addEventListener("click", e => { if (e.target.id === "palette") togglePal(false); });
+  const scb = $("#scBody");
+  scb.addEventListener("click", async e => {
+    const t = e.target, q = s => t.closest(s), d = scEd && scEd.draft;
+    if (q("[data-scrun]")) { e.stopPropagation(); return runScene(q("[data-scrun]").dataset.scrun); }
+    if (q("[data-scedit]")) return editScene(+q("[data-scedit]").dataset.scedit);
+    if (q("[data-scnew]")) return editScene(-1, { name: "", emoji: "⚡", hotkey: freeKey(), steps: [] });
+    if (q("[data-sctpl]")) { const tp = await api().scene_template(+q("[data-sctpl]").dataset.sctpl); return editScene(-1, { ...tp, hotkey: freeKey() }); }
+    if (q("[data-scio]")) { const io = q("[data-scio]").dataset.scio; if (io === "export") return api().export_scenes(); return setScenes(await api().import_scenes()); }
+    if (!d) return;
+    if (q("[data-scadd]")) { const ty = q("[data-scadd]").dataset.scadd; d.steps.push({ type: ty, value: { media: "play", anc: "high", delay: 2 }[ty] ?? "" }); return drawScenes(); }
+    if (q("[data-scrm]")) { d.steps.splice(+q("[data-scrm]").dataset.scrm, 1); return drawScenes(); }
+    if (q("[data-scmv]")) { const [i, by] = q("[data-scmv]").dataset.scmv.split(",").map(Number); [d.steps[i + by], d.steps[i]] = [d.steps[i], d.steps[i + by]]; return drawScenes(); }
+    if (q("[data-scbrowse]")) { const p = await api().browse_app(); if (p) { d.steps[+q("[data-scbrowse]").dataset.scbrowse].value = p; drawScenes(); } return; }
+    if (t.id === "scRec") { scRec = !scRec; return drawScenes(); }
+    if (t.id === "scKeyClr") { d.hotkey = ""; return drawScenes(); }
+    if (t.id === "scCopy") { $("#scLink").select(); try { await navigator.clipboard.writeText($("#scLink").value); } catch { document.execCommand("copy"); } t.textContent = "Copied"; return; }
+    if (t.id === "scSave") { await saveDraft(); const b = $("#scSave"); if (b) { b.textContent = "Saved"; setTimeout(() => b.isConnected && (b.textContent = "Save"), 1200); } return; } // the old button was redrawn away
+    if (t.id === "scTest") { await saveDraft(); scLog = [{ type: "delay", ok: true, msg: "running…" }]; drawScenes(); scLog = await api().run_scene(scEd.draft.id, true) || []; return drawScenes(); }
+    if (t.id === "scBack") { scEd = null; return drawScenes(); }
+    if (t.id === "scDel") { setScenes(await api().save_scenes(SCN.scenes.filter((_, i) => i !== scEd.idx))); scEd = null; return drawScenes(); }
+  });
+  scb.addEventListener("input", e => { // typing updates the draft without a redraw (keeps the caret)
+    const d = scEd && scEd.draft, t = e.target; if (!d) return;
+    if (t.id === "scName") d.name = t.value;
+    if (t.id === "scEmoji") d.emoji = t.value;
+    if (t.dataset.scv !== undefined) {
+      const st = d.steps[+t.dataset.scv], a = st.type === "app" && (scApps || []).find(x => x.name === t.value);
+      st.value = a ? a.target : st.type === "delay" ? +t.value : t.value;
+    }
+  });
   $("#scrim").addEventListener("click", () => toggleMedia(false));
   document.addEventListener("keydown", e => e.key === "Escape" && toggleMedia(false));
   $("#mediaSheet").addEventListener("click", async e => {
@@ -1226,8 +2174,6 @@ async function init() {
       if (k === "theme") vt(() => { applyPrefs(); Cells.reset(); build(); }); // cross-theme morph
       else applyPrefs();
     }
-    const show = e.target.closest("[data-show]");
-    if (show) { setTp(show.dataset.show, { hidden: false }); applyPrefs(); rebuild(); }
   });
   let slideT;
   $("#sheet").addEventListener("input", e => {
@@ -1235,9 +2181,27 @@ async function init() {
     P[k] = +e.target.value; applyPrefs(); save();
     if (isCells() && (k === "gap" || k === "radius")) { clearTimeout(slideT); slideT = setTimeout(() => cellsLayout(false), 60); }
   });
-  $("#resetBtn").onclick = () => { P = DEFAULT_PREFS(); vt(() => { applyPrefs(); Cells.reset(); build(); }); save(); };
+  $("#resetBtn").onclick = () => { P = DEFAULT_PREFS(); vt(() => { applyPrefs(); Cells.reset(); build(); }); save(); drawLibrary(); };
+  // ── widget library
+  $("#libBtn").onclick = () => toggleLibrary(true);
+  $("#openLib").onclick = () => { toggleSheet(false); toggleLibrary(true); };
+  $("#closeLib").onclick = () => toggleLibrary(false);
+  $("#scrim").addEventListener("click", () => toggleLibrary(false));
+  document.addEventListener("keydown", e => e.key === "Escape" && toggleLibrary(false));
+  $("#libBody").addEventListener("click", e => {
+    const b = e.target.closest("[data-libv]"); if (!b || b.disabled) return;
+    const id = b.closest("[data-lib]").dataset.lib, add = b.dataset.libv === "show";
+    setTp(id, { hidden: !add }); applyPrefs(); rebuild(); drawLibrary();
+    if (add) setTimeout(() => { const t = document.querySelector(`.tile[data-id="${id}"]`); if (t) { t.scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" }); stamp(t, word("added")); } }, 380);
+  });
+  $("#libExport").onclick = () => api().export_layout(exportablePrefs());
+  $("#libImport").onclick = async () => {
+    const got = await api().import_layout(); if (!got) return;
+    P = normPrefs(got); save(); vt(() => { applyPrefs(); Cells.reset(); build(); }); drawLibrary();
+  };
   // Cells: re-solve on resize; breathe the hovered cell; ripple from the press point
-  let rsT; new ResizeObserver(() => { clearTimeout(rsT); rsT = setTimeout(() => cellsLayout(false), 120); }).observe(grid);
+  let rsT; const relayout = () => { clearTimeout(rsT); rsT = setTimeout(() => cellsLayout(false), 120); };
+  new ResizeObserver(relayout).observe(grid); addEventListener("resize", relayout); // window height alone doesn't resize the grid
   let leaveT;
   grid.addEventListener("mouseover", e => {
     if (!isCells() || document.body.classList.contains("editing") || ptrDown) return;
@@ -1251,6 +2215,95 @@ async function init() {
     s.className = "cl-ripple"; s.style.left = e.clientX - r.left + "px"; s.style.top = e.clientY - r.top + "px";
     t.appendChild(s); setTimeout(() => s.remove(), 750);
   });
+
+  // ── modes
+  setMode(P.mode, false);
+  if (META.foreground) api().fg_app().then(a => a && window.fgApp(a)); // pushes only happen on a change: catch up on load
+  $("#modes").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
+  $("#modes").addEventListener("keydown", e => { // tablist: arrows move between the three modes
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return;
+    const tabs = [...$("#modes").querySelectorAll("[data-mode]")], i = (tabs.indexOf(document.activeElement) + by + tabs.length) % tabs.length;
+    e.preventDefault(); tabs[i].focus(); setMode(tabs[i].dataset.mode);
+  });
+  $("#focusView").addEventListener("click", e => {
+    const q = s => e.target.closest(s);
+    if (q("[data-focus-cfg]")) return toggleFocus(true);
+    if (q("[data-focus]")) return focusCmd(q("[data-focus]").dataset.focus);
+    if (q("[data-fv-play]")) return setMode("play");
+    if (q("[data-scene]")) return runScene(q("[data-scene]").dataset.scene);
+    const d = q("[data-dialfocus] button"); if (d) { P.dialFocus = d.dataset.v === "1"; save(); syncDial(); drawMode(); }
+  });
+  $("#pvSide").addEventListener("click", e => {
+    const b = e.target.closest("[data-game] button"); if (b) return Play.pick(b.dataset.v);
+    const sp = e.target.closest("[data-speed] button"); if (sp) { P.games.speed = sp.dataset.v; save(); return drawMode(); } // applies on the next step
+    const c = e.target.closest("[data-pinput] button");
+    if (c) { P.games.input = c.dataset.v; save(); syncDial(); Play.overlay(); drawMode(); }
+  });
+  // ── break's up banner (Play) + floating timer
+  $("#brkUp").addEventListener("click", e => {
+    const b = e.target.closest("[data-brk]"); if (!b) return;
+    $("#brkUp").hidden = true;
+    if (b.dataset.brk === "focus") setMode("focus");
+  });
+  const ff = $("#foFloat");
+  ff.addEventListener("click", e => { const b = e.target.closest("[data-focus]"); if (b) focusCmd(b.dataset.focus); });
+  ff.addEventListener("pointerdown", e => { // drag by the card; the native resize grip (bottom-right) and the button keep their own job
+    const r = ff.getBoundingClientRect();
+    if (e.button || e.target.closest("button") || (e.clientX > r.right - 18 && e.clientY > r.bottom - 18)) return;
+    e.preventDefault(); ff.setPointerCapture(e.pointerId); ff.classList.add("drag");
+    const dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const move = m => {
+      ff.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, m.clientX - dx)) + "px";
+      ff.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, m.clientY - dy)) + "px";
+    };
+    const up = () => {
+      ff.removeEventListener("pointermove", move); ff.classList.remove("drag");
+      P.foFloat = { ...(P.foFloat || {}), x: parseFloat(ff.style.left), y: parseFloat(ff.style.top) }; save();
+    };
+    ff.addEventListener("pointermove", move); ff.addEventListener("pointerup", up, { once: true }); ff.addEventListener("pointercancel", up, { once: true });
+  });
+  new ResizeObserver(() => { // the corner grip changed the size: remember it
+    if (ff.hidden) return;
+    const w = Math.round(ff.getBoundingClientRect().width);
+    if (P && w && Math.abs(w - ((P.foFloat || {}).w || 150)) > 2) { P.foFloat = { ...(P.foFloat || {}), w }; save(); }
+  }).observe(ff);
+  addEventListener("resize", () => { if (!ff.hidden) placeFloat(); });
+  // ── auto mode sheet
+  $("#openAuto").onclick = () => { document.body.classList.remove("open"); toggleAuto(true); };
+  $("#closeAuto").onclick = () => toggleAuto(false);
+  $("#scrim").addEventListener("click", () => toggleAuto(false));
+  document.addEventListener("keydown", e => e.key === "Escape" && toggleAuto(false));
+  const ab = $("#autoBody"), rule = t => P.auto.rules[+t.closest("[data-rule]").dataset.rule];
+  ab.addEventListener("click", e => {
+    const t = e.target, A = P.auto;
+    const on = t.closest("[data-auto-on] button");
+    if (on && !on.disabled) { A.on = on.dataset.v === "1"; if (!A.on) { AUTO.by = AUTO.prev = null; $("#modes").removeAttribute("data-auto"); } }
+    else if (t.closest("[data-auto-add]") && FG) A.rules.unshift({ match: ruleMatchFor(FG), mode: BROWSERS.test(FG.exe) ? "play" : "focus", preset: "runner" });
+    else if (t.closest("[data-auto-new]")) A.rules.push({ match: "", mode: "focus", preset: "runner" });
+    else if (t.closest("[data-rdel]")) A.rules.splice(+t.closest("[data-rule]").dataset.rule, 1);
+    else return;
+    save(); drawAuto(); autoApply();
+  });
+  ab.addEventListener("input", e => { if (e.target.dataset.rk === "match") { rule(e.target).match = e.target.value.slice(0, 60); save(); } });
+  ab.addEventListener("change", e => {
+    const t = e.target, k = t.dataset.rk; if (!k || k === "match") return;
+    rule(t)[k] = t.value; t.blur(); save(); drawAuto(); autoApply();
+  });
+  ab.addEventListener("focusout", e => { if (e.target.dataset.rk === "match") setTimeout(() => { drawAuto(); autoApply(); }, 0); });
+  $("#pvSide").addEventListener("change", e => {
+    const k = P.games.keys, t = e.target;
+    if (t.dataset.kpreset !== undefined) { if (t.value !== "custom") k.preset = t.value; else { k.map = { ...keyMap() }; k.preset = "custom"; } }
+    if (t.dataset.kin) { k.map = { ...keyMap(), [t.dataset.kin]: t.value }; k.preset = "custom"; }
+    t.blur(); save(); drawMode();
+  });
+  $("#pvStage").addEventListener("click", () => Play.input("single"));
+  document.addEventListener("keydown", e => {
+    if (P.mode !== "play" || Play.ext() || e.ctrlKey || e.metaKey || e.altKey || !$("#palette").hidden || e.target.closest?.("input, select, textarea")) return;
+    const k = Play.own(e.key) || Play.KEYS[e.key]; if (!k || (k === "hold" && document.querySelector("body.open, body.fopen, body.sopen, body.lopen, body.mopen, body.aopen"))) return;
+    e.preventDefault(); if (e.repeat && k !== "left" && k !== "right") return; dialEvt(k);
+  });
+  document.addEventListener("click", () => { if (Dial.blocked && wantDial()) Dial.start(); }); // autoplay needs one click
+  window.addEventListener("focus", () => { if (wantDial()) Dial.start(); }); // back from the tray
 
   render(await api().state());
 }

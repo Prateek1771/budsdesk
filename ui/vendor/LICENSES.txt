@@ -176,3 +176,15 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+
+--------------------------------------------------------------------------------
+Fonts in vendor/fonts/ (latin subsets from Google Fonts)
+
+Doto (c) The Doto Project Authors
+Space Grotesk (c) The Space Grotesk Project Authors
+Space Mono (c) Google LLC / Colophon Foundry
+Inter Tight (c) The Inter Project Authors
+JetBrains Mono (c) The JetBrains Mono Project Authors
+
+All are licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org/open-font-license-official-text/

@@ -32,5 +32,12 @@ Source: "dist\BudsDesk.exe"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\BudsDesk"; Filename: "{app}\BudsDesk.exe"
 Name: "{autodesktop}\BudsDesk"; Filename: "{app}\BudsDesk.exe"; Tasks: desktopicon
 
+[Registry]
+; budsdesk://scene/<id> links (#8): browser bookmarks, an Elgato Stream Deck "Website" key, Raycast, AutoHotkey...
+Root: HKCU; Subkey: "Software\Classes\budsdesk"; ValueType: string; ValueData: "URL:BudsDesk"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\budsdesk"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\budsdesk\DefaultIcon"; ValueType: string; ValueData: """{app}\BudsDesk.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\budsdesk\shell\open\command"; ValueType: string; ValueData: """{app}\BudsDesk.exe"" ""%1"""
+
 [Run]
 Filename: "{app}\BudsDesk.exe"; Description: "Launch BudsDesk"; Flags: nowait postinstall skipifsilent

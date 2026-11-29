@@ -3,7 +3,7 @@ import os
 import re
 import sys
 
-a = Analysis(["app.py"], datas=[("ui", "ui")], hiddenimports=["models", "platform_bt", "audio", "localserver", "nowplaying", "focus"] + (["pycaw", "pycaw.pycaw", "comtypes", "comtypes.stream", "winrt.runtime", "winrt.windows.foundation", "winrt.windows.foundation.collections", "winrt.windows.media.control", "winrt.windows.storage.streams"] if sys.platform == "win32" else ["pulsectl"] if sys.platform == "linux" else []))
+a = Analysis(["app.py"], datas=[("ui", "ui")], hiddenimports=["models", "platform_bt", "audio", "localserver", "nowplaying", "focus", "scenes", "hotkeys", "dial", "keys", "fgapp"] + (["pycaw", "pycaw.pycaw", "comtypes", "comtypes.stream", "winrt.runtime", "winrt.windows.foundation", "winrt.windows.foundation.collections", "winrt.windows.media.control", "winrt.windows.storage.streams"] if sys.platform == "win32" else ["pulsectl"] if sys.platform == "linux" else []))
 
 if sys.platform == "linux":
     # Libraries that must come from the user's system, never from the (older) build machine: they load the
@@ -26,12 +26,15 @@ pyz = PYZ(a.pure)
 
 if sys.platform == "darwin":
     # onedir + .app bundle; macOS kills an app that touches Bluetooth without this usage string
-    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="BudsDesk", console=False)
+    # argv_emulation: a budsdesk:// link that launches the app arrives in sys.argv, as on Windows / Linux
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="BudsDesk", console=False, argv_emulation=True)
     coll = COLLECT(exe, a.binaries, a.datas, name="BudsDesk")
     app = BUNDLE(coll, name="BudsDesk.app", icon="ui/icon.png", bundle_identifier="io.github.prateek1771.budsdesk",
                  info_plist={"NSBluetoothAlwaysUsageDescription": "BudsDesk talks to your Nothing / CMF earbuds over Bluetooth.",
                              "NSHighResolutionCapable": True,
                              # the UI is served from http://127.0.0.1 (#5); WKWebView needs this to load it
-                             "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True}})
+                             "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
+                             # budsdesk://scene/<id> links (#8)
+                             "CFBundleURLTypes": [{"CFBundleURLName": "io.github.prateek1771.budsdesk", "CFBundleURLSchemes": ["budsdesk"]}]})
 else:
     exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="BudsDesk", console=False, icon="ui/icon.ico")

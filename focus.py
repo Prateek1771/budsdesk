@@ -6,8 +6,8 @@ window is hidden to the tray). The UI only renders state(); on_phase(old, new) d
 import threading
 import time
 
-CMDS = ("start", "pause", "reset", "skip")
-DEFAULT = {"focus": 25, "short": 5, "long": 15, "every": 4, "auto": True, "anc": True, "music": False}
+CMDS = ("start", "pause", "reset", "skip", "add", "sub")  # add / sub: one minute more / less (the dial in Focus mode)
+DEFAULT = {"focus": 25, "short": 5, "long": 15, "every": 4, "auto": True, "anc": True, "music": False, "scene": ""}  # scene: id run when focus starts (#8)
 
 
 def clean_cfg(cfg):
@@ -18,6 +18,8 @@ def clean_cfg(cfg):
             continue
         if isinstance(DEFAULT[k], bool):
             out[k] = bool(v)
+        elif isinstance(DEFAULT[k], str):
+            out[k] = str(v or "")[:40]
         else:
             try:
                 out[k] = max(1, min(12 if k == "every" else 180, int(v)))
@@ -27,11 +29,14 @@ def clean_cfg(cfg):
 
 
 class Focus:
-    def __init__(self, on_change=None, on_phase=None, cfg=None, now=time.monotonic):
-        self._change, self._phase_cb, self._now = on_change or (lambda s: None), on_phase or (lambda a, b: None), now
+    def __init__(self, on_change=None, on_phase=None, cfg=None, now=time.monotonic, today=None, date=lambda: time.strftime("%Y-%m-%d")):
+        self._change, self._phase_cb, self._now, self._date = on_change or (lambda s: None), on_phase or (lambda a, b: None), now, date
         self.cfg = clean_cfg(cfg)
+        t = today if isinstance(today, dict) else {}
+        self.today = {"date": str(t.get("date", "")), "mins": int(t.get("mins", 0) or 0), "sessions": int(t.get("sessions", 0) or 0)}
         self._lock = threading.RLock()
         self.phase, self.round, self.running, self._left, self._ends = "idle", 1, False, self.cfg["focus"] * 60, None
+        self._len = self._left
 
     def _total(self, phase=None):
         p = phase or self.phase
@@ -43,11 +48,18 @@ class Focus:
     def state(self):
         with self._lock:
             return {"phase": self.phase, "running": self.running, "left": round(self.left(), 2), "total": self._total(),
-                    "round": self.round, "cfg": dict(self.cfg)}
+                    "round": self.round, "cfg": dict(self.cfg), "today": self.stats()}
+
+    def stats(self):
+        """Focus minutes and finished focus sessions today (counted when a focus phase runs out or is skipped)."""
+        if self.today["date"] != self._date():
+            self.today = {"date": self._date(), "mins": 0, "sessions": 0}
+        return dict(self.today)
 
     def _enter(self, phase, run):
         old, self.phase = self.phase, phase
         self._left, self.running = self._total(), run
+        self._len = self._left  # this phase's length incl. +/- minutes, for the stats
         self._ends = self._now() + self._left if run else None
         try:
             self._phase_cb(old, phase)
@@ -56,6 +68,9 @@ class Focus:
 
     def _advance(self):
         if self.phase == "focus":
+            self.stats()
+            self.today["mins"] += round((self._len - self.left()) / 60)  # minutes actually focused (skip counts the part done)
+            self.today["sessions"] += 1
             nxt = "long" if self.round % self.cfg["every"] == 0 else "short"
         else:
             nxt = "focus"
@@ -83,6 +98,18 @@ class Focus:
                         pass
             elif name == "skip" and self.phase != "idle":
                 self._advance()
+            elif name in ("add", "sub"):
+                d = 60 if name == "add" else -60
+                if self.phase == "idle":  # nothing running: change the focus length itself
+                    self.cfg = clean_cfg({**self.cfg, "focus": self.cfg["focus"] + d // 60})
+                    self._left = self._total()
+                else:
+                    before = self.left()
+                    if self.running:
+                        self._ends = max(self._now() + 10, self._ends + d)
+                    else:
+                        self._left = max(10, self._left + d)
+                    self._len += self.left() - before
             else:
                 return self.state()
         self._change(self.state())
@@ -133,7 +160,16 @@ if __name__ == "__main__":
     assert f.phase == "short" and not f.running and f.state()["left"] == 300  # auto off: the break waits for Start
     f.cmd("start"); assert f.running
     assert clean_cfg({"focus": 0, "short": 999, "every": 50, "anc": 0, "x": 1, "long": "nope"}) == {**DEFAULT, "focus": 1, "short": 180, "every": 12, "anc": False}
+    assert clean_cfg({"scene": "coding-mood"})["scene"] == "coding-mood" and clean_cfg({"scene": None})["scene"] == ""
     f.set_cfg({"focus": 50}); assert f.cfg["focus"] == 50 and f.cmd("bogus")["phase"] == "short"
     boom = Focus(on_phase=lambda a, b: 1 / 0, now=lambda: t[0]); boom.cmd("start"); assert boom.running  # failing hook is harmless
     assert len(changes) > 5
+    d = ["2026-11-27"]
+    g = Focus(cfg={"focus": 25}, now=lambda: t[0], today={"date": "2026-11-27", "mins": 5, "sessions": 1}, date=lambda: d[0])
+    g.cmd("add"); assert g.cfg["focus"] == 26 and g.state()["left"] == 1560  # idle: the length itself
+    g.cmd("sub"); g.cmd("sub"); assert g.cfg["focus"] == 24
+    g.cmd("start"); g.cmd("add"); assert g.state()["left"] == 1500
+    t[0] += 1500; g.tick(); assert g.phase == "short" and g.state()["today"] == {"date": "2026-11-27", "mins": 30, "sessions": 2}
+    g.cmd("sub"); g.cmd("sub"); g.cmd("sub"); g.cmd("sub"); g.cmd("sub"); assert g.state()["left"] == 10  # floor
+    d[0] = "2026-11-28"; assert g.state()["today"]["mins"] == 0  # new day
     print("ok")

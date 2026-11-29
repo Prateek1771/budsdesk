@@ -29,10 +29,14 @@ cat > "$DATA/applications/budsdesk.desktop" <<EOF
 Type=Application
 Name=BudsDesk
 Comment=Control Nothing / CMF earbuds and headphones
-Exec=$DEST/BudsDesk
+Exec=$DEST/BudsDesk %u
 Icon=budsdesk
 Categories=AudioVideo;Audio;Settings;
+MimeType=x-scheme-handler/budsdesk;
 EOF
+# budsdesk://scene/<id> links (#8) open in BudsDesk
+command -v xdg-mime >/dev/null 2>&1 && xdg-mime default budsdesk.desktop x-scheme-handler/budsdesk || true
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DATA/applications" 2>/dev/null || true
 
 echo "Installed. Open BudsDesk from your app menu, or run: budsdesk"
 command -v bluetoothctl >/dev/null 2>&1 || echo "Note: bluetoothctl not found; install BlueZ (e.g. sudo apt install bluez) so BudsDesk can find paired devices."

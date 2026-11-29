@@ -51,6 +51,11 @@ jobs:
           python localserver.py
           python nowplaying.py
           python focus.py
+          python scenes.py
+          python hotkeys.py
+          python dial.py
+          python keys.py
+          python fgapp.py
 
       - name: Build
         run: python -m PyInstaller --noconfirm budsdesk.spec
